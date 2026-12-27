@@ -27,14 +27,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK 35
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: 12.0
-          accept-android-sdk-licenses: true
-
-      - name: Install Android platform and build tools
+      - name: Use preinstalled Android SDK
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          sdkmanager --version
+          yes | sdkmanager --licenses || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
           sdkmanager --list_installed
 
