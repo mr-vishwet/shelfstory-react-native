@@ -50,12 +50,29 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Build debug APK
-        run: cd android && ./gradlew assembleDebug --no-daemon
+      # Build a RELEASE APK, not debug: the Expo template's react {} block
+      # skips bundling the JS bundle for debuggable variants (debug by
+      # default), which is why the Build #4 debug APK shipped with NO
+      # assets/index.android.bundle and crashed on launch with
+      # "Unable to load script". Release is not debuggable, so the bundle
+      # is packaged via `export:embed`. The template also signs the
+      # release build with the debug signing config, so no keystore step
+      # is needed - and a fresh throwaway keystore per run would change
+      # the signature on every build and break in-place updates.
+      - name: Build release APK
+        run: cd android && ./gradlew assembleRelease --no-daemon
+
+      - name: Verify JS bundle is packaged
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          ls -lh "$APK"
+          unzip -l "$APK" | grep -q 'assets/index.android.bundle' \
+            || { echo "ERROR: index.android.bundle missing from APK"; exit 1; }
+          echo "OK: index.android.bundle is packaged in the APK"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
         with:
           name: shelfstory-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
