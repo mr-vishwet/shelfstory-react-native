@@ -1,0 +1,34 @@
+{
+  "mode": "offline",
+  "passed": 4,
+  "total": 4,
+  "results": [
+    {
+      "name": "offline: library zero-match line still shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline: honest error state shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline: Retry button present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline author: error state, not fake empty",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ]
+}

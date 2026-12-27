@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF6E9",
+        "foregroundImage": "./src/assets/logo.png"
+      },
+      "package": "com.shelfstory.app"
+    },
+    "icon": "./src/assets/logo.png",
+    "ios": {
+      "bundleIdentifier": "com.shelfstory.app",
+      "supportsTablet": true
+    },
+    "name": "ShelfStory",
+    "orientation": "portrait",
+    "scheme": "shelfstory",
+    "slug": "shelfstory",
+    "userInterfaceStyle": "light",
+    "version": "1.0.0",
+    "web": {
+      "favicon": "./src/assets/logo.png"
+    },
+    "plugins": [
+      "expo-sharing"
+    ]
+  }
+}

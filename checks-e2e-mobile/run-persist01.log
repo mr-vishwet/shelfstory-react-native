@@ -1,0 +1,5 @@
+== running 1 tests ==
+PASS persist-01 Persistence: reload keeps books, progress, logs, name and theme
+
+== 1/1 PASS, 0 FAIL ==
+results: /home/hatch/workspace/shelfstory-react-native/checks-e2e-mobile/results.md

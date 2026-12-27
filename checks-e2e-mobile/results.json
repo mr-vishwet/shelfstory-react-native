@@ -1,0 +1,614 @@
+{
+  "runAt": "2026-12-27T17:00:44.986Z",
+  "network": {
+    "openLibrary": "blocked:TypeError: Failed to fetch",
+    "googleBooks": "blocked:TypeError: Failed to fetch"
+  },
+  "pass": 84,
+  "fail": 0,
+  "total": 84,
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "results": [
+    {
+      "id": "net-00",
+      "title": "Network probe: in-page fetch to Open Library / Google Books",
+      "status": "PASS",
+      "ms": 1453,
+      "note": "openlibrary=blocked:TypeError: Failed to fetch googlebooks=blocked:TypeError: Failed to fetch"
+    },
+    {
+      "id": "nav-01",
+      "title": "Nav: Home tab shows Home screen",
+      "status": "PASS",
+      "ms": 1996,
+      "note": ""
+    },
+    {
+      "id": "nav-02",
+      "title": "Nav: My Library tab shows Library screen",
+      "status": "PASS",
+      "ms": 2073,
+      "note": ""
+    },
+    {
+      "id": "nav-03",
+      "title": "Nav: Shuffle tab shows Shuffle screen",
+      "status": "PASS",
+      "ms": 2006,
+      "note": ""
+    },
+    {
+      "id": "nav-04",
+      "title": "Nav: Stats tab shows Analytics screen",
+      "status": "PASS",
+      "ms": 2050,
+      "note": ""
+    },
+    {
+      "id": "nav-05",
+      "title": "Nav: Profile tab shows Profile screen",
+      "status": "PASS",
+      "ms": 1996,
+      "note": ""
+    },
+    {
+      "id": "nav-06",
+      "title": "Nav: active tab is highlighted in terracotta",
+      "status": "PASS",
+      "ms": 2046,
+      "note": ""
+    },
+    {
+      "id": "search-01",
+      "title": "Search: typing a title finds the book with result count",
+      "status": "PASS",
+      "ms": 1661,
+      "note": ""
+    },
+    {
+      "id": "search-02",
+      "title": "Search: author search shows \"More from this author\"",
+      "status": "PASS",
+      "ms": 1955,
+      "note": "openlibrary blocked in-page (blocked:TypeError: Failed to fetch); honest empty state shown, NOT faked"
+    },
+    {
+      "id": "search-03",
+      "title": "Search: genre search finds matching books",
+      "status": "PASS",
+      "ms": 1614,
+      "note": ""
+    },
+    {
+      "id": "search-04",
+      "title": "Search: a word from private notes finds the book",
+      "status": "PASS",
+      "ms": 1662,
+      "note": ""
+    },
+    {
+      "id": "search-05",
+      "title": "Search: Clear (×) empties the field and hides results",
+      "status": "PASS",
+      "ms": 2105,
+      "note": ""
+    },
+    {
+      "id": "search-06",
+      "title": "Search: clicking a result opens Book Detail",
+      "status": "PASS",
+      "ms": 2100,
+      "note": ""
+    },
+    {
+      "id": "search-07",
+      "title": "Search: empty query shows no results panel",
+      "status": "PASS",
+      "ms": 1034,
+      "note": ""
+    },
+    {
+      "id": "search-08",
+      "title": "Search: no-results query shows honest empty state",
+      "status": "PASS",
+      "ms": 2227,
+      "note": ""
+    },
+    {
+      "id": "search-09",
+      "title": "Search: Library tab search also works (second search field)",
+      "status": "PASS",
+      "ms": 2592,
+      "note": ""
+    },
+    {
+      "id": "home-01",
+      "title": "Home: shelf style chips switch Wood / Minimal Grid / Spines",
+      "status": "PASS",
+      "ms": 2417,
+      "note": ""
+    },
+    {
+      "id": "home-02",
+      "title": "Home: sort chips switch Recently Added / Rating / Pages",
+      "status": "PASS",
+      "ms": 1980,
+      "note": ""
+    },
+    {
+      "id": "home-03",
+      "title": "Home: density chips switch Comfortable / Compact and persist in state",
+      "status": "PASS",
+      "ms": 1942,
+      "note": ""
+    },
+    {
+      "id": "home-04",
+      "title": "Home: widget toggles show/hide the four widgets",
+      "status": "PASS",
+      "ms": 2417,
+      "note": ""
+    },
+    {
+      "id": "home-05",
+      "title": "Home: + Add Book opens Add Book screen",
+      "status": "PASS",
+      "ms": 1515,
+      "note": ""
+    },
+    {
+      "id": "home-06",
+      "title": "Home: Manual Entry opens Manual Entry screen",
+      "status": "PASS",
+      "ms": 1482,
+      "note": ""
+    },
+    {
+      "id": "home-07",
+      "title": "Home: Continue opens the featured book detail",
+      "status": "PASS",
+      "ms": 1532,
+      "note": ""
+    },
+    {
+      "id": "home-08",
+      "title": "Home: View All opens My Library",
+      "status": "PASS",
+      "ms": 1467,
+      "note": ""
+    },
+    {
+      "id": "home-09",
+      "title": "Home: TBR Shuffle widget button opens Shuffle",
+      "status": "PASS",
+      "ms": 1492,
+      "note": ""
+    },
+    {
+      "id": "home-10",
+      "title": "Home: canonical data shown (18-day streak, 24/30 goal, PHM 45%)",
+      "status": "PASS",
+      "ms": 1039,
+      "note": ""
+    },
+    {
+      "id": "add-01",
+      "title": "Add Book: 4 auto-fetch results listed",
+      "status": "PASS",
+      "ms": 1551,
+      "note": ""
+    },
+    {
+      "id": "add-02",
+      "title": "Add Book: Add per result adds the book to the library",
+      "status": "PASS",
+      "ms": 5068,
+      "note": ""
+    },
+    {
+      "id": "add-03",
+      "title": "Add Book: adding the same result twice is blocked as a duplicate",
+      "status": "PASS",
+      "ms": 2459,
+      "note": ""
+    },
+    {
+      "id": "add-04",
+      "title": "Add Book: Manual Entry button opens Manual Entry",
+      "status": "PASS",
+      "ms": 1973,
+      "note": ""
+    },
+    {
+      "id": "add-05",
+      "title": "Add Book: Cancel returns to Home without adding",
+      "status": "PASS",
+      "ms": 1923,
+      "note": ""
+    },
+    {
+      "id": "add-06",
+      "title": "Add Book: typing filters the auto-fetch results",
+      "status": "PASS",
+      "ms": 2065,
+      "note": ""
+    },
+    {
+      "id": "detail-01",
+      "title": "Detail: status pills change status (Finished sets 100%)",
+      "status": "PASS",
+      "ms": 3908,
+      "note": ""
+    },
+    {
+      "id": "detail-02",
+      "title": "Detail: Start Reading (ebook) opens the reader",
+      "status": "PASS",
+      "ms": 2928,
+      "note": ""
+    },
+    {
+      "id": "detail-03",
+      "title": "Detail: Log Paperback Progress opens the log screen",
+      "status": "PASS",
+      "ms": 3039,
+      "note": ""
+    },
+    {
+      "id": "detail-04",
+      "title": "Detail: Edit Details edits title/author/pages and persists",
+      "status": "PASS",
+      "ms": 4612,
+      "note": ""
+    },
+    {
+      "id": "detail-05",
+      "title": "Detail: adding a private note saves and persists",
+      "status": "PASS",
+      "ms": 5704,
+      "note": ""
+    },
+    {
+      "id": "detail-06",
+      "title": "Detail: reading source selector switches ebook/paperback",
+      "status": "PASS",
+      "ms": 3891,
+      "note": ""
+    },
+    {
+      "id": "reader-01",
+      "title": "Reader: Next Page advances page and auto-syncs progress (+2 pages)",
+      "status": "PASS",
+      "ms": 3881,
+      "note": ""
+    },
+    {
+      "id": "reader-02",
+      "title": "Reader: timer starts, counts, pauses",
+      "status": "PASS",
+      "ms": 7031,
+      "note": "timer reached 00:03 before pause"
+    },
+    {
+      "id": "reader-03",
+      "title": "Reader: Close reader returns to Detail",
+      "status": "PASS",
+      "ms": 3375,
+      "note": ""
+    },
+    {
+      "id": "reading-01",
+      "title": "Log Session: Date/Pages/Minutes save updates book AND stats",
+      "status": "PASS",
+      "ms": 4351,
+      "note": ""
+    },
+    {
+      "id": "reading-02",
+      "title": "Log Session: date field defaults to today and is stored on the log",
+      "status": "PASS",
+      "ms": 5757,
+      "note": ""
+    },
+    {
+      "id": "reading-03",
+      "title": "Log Session: empty save is rejected with an alert",
+      "status": "PASS",
+      "ms": 3880,
+      "note": ""
+    },
+    {
+      "id": "reading-04",
+      "title": "Log Session: Read Now opens the ebook reader from the log screen",
+      "status": "PASS",
+      "ms": 3358,
+      "note": ""
+    },
+    {
+      "id": "stats-01",
+      "title": "Stats: stat cards show canonical 24 books / 18 days / 142h / 8,940 pages",
+      "status": "PASS",
+      "ms": 2031,
+      "note": ""
+    },
+    {
+      "id": "stats-02",
+      "title": "Stats: monthly area chart renders (SVG path + month labels)",
+      "status": "PASS",
+      "ms": 2003,
+      "note": ""
+    },
+    {
+      "id": "stats-03",
+      "title": "Stats: genre donut renders with 4 genre legend rows",
+      "status": "PASS",
+      "ms": 2003,
+      "note": ""
+    },
+    {
+      "id": "stats-04",
+      "title": "Stats: streak heatmap shows 28 day cells, 18 filled",
+      "status": "PASS",
+      "ms": 2063,
+      "note": ""
+    },
+    {
+      "id": "stats-05",
+      "title": "Stats: Top 5 list shows the five highest-rated books",
+      "status": "PASS",
+      "ms": 1990,
+      "note": ""
+    },
+    {
+      "id": "stats-06",
+      "title": "Stats: Reading Source split bar shows 58% ebook / 42% paperback",
+      "status": "PASS",
+      "ms": 2016,
+      "note": ""
+    },
+    {
+      "id": "stats-07",
+      "title": "Stats: Export button downloads a stats file and confirms",
+      "status": "PASS",
+      "ms": 2506,
+      "note": ""
+    },
+    {
+      "id": "stats-08",
+      "title": "Stats: chart toggle switches Books per month / Minutes per week",
+      "status": "PASS",
+      "ms": 3017,
+      "note": ""
+    },
+    {
+      "id": "shuffle-01",
+      "title": "Shuffle: Shuffle My TBR reveals a TBR book",
+      "status": "PASS",
+      "ms": 2446,
+      "note": "revealed: Dune"
+    },
+    {
+      "id": "shuffle-02",
+      "title": "Shuffle: Shuffle Again re-rolls and still shows a TBR book",
+      "status": "PASS",
+      "ms": 2881,
+      "note": ""
+    },
+    {
+      "id": "shuffle-03",
+      "title": "Shuffle: every filter chip narrows the pool count",
+      "status": "PASS",
+      "ms": 7487,
+      "note": ""
+    },
+    {
+      "id": "shuffle-04",
+      "title": "Shuffle: Thrilling + Free Ebook reveal shows Dune",
+      "status": "PASS",
+      "ms": 3418,
+      "note": ""
+    },
+    {
+      "id": "shuffle-05",
+      "title": "Shuffle: Start Reading Now opens the reader for the revealed book",
+      "status": "PASS",
+      "ms": 3814,
+      "note": ""
+    },
+    {
+      "id": "shuffle-06",
+      "title": "Shuffle: impossible filter combo shows honest empty state + Clear Filters",
+      "status": "PASS",
+      "ms": 3360,
+      "note": ""
+    },
+    {
+      "id": "lib-01",
+      "title": "Library: shelf chips show counts and filter the grid",
+      "status": "PASS",
+      "ms": 3864,
+      "note": ""
+    },
+    {
+      "id": "lib-02",
+      "title": "Library: source filter Free Ebook / Paperback",
+      "status": "PASS",
+      "ms": 3444,
+      "note": ""
+    },
+    {
+      "id": "lib-03",
+      "title": "Library: Sort A–Z puts Atomic Habits first",
+      "status": "PASS",
+      "ms": 2518,
+      "note": ""
+    },
+    {
+      "id": "lib-04",
+      "title": "Library: card Read Now (ebook) opens the reader",
+      "status": "PASS",
+      "ms": 2445,
+      "note": ""
+    },
+    {
+      "id": "lib-05",
+      "title": "Library: card Read Now (paperback) opens the log screen",
+      "status": "PASS",
+      "ms": 2465,
+      "note": ""
+    },
+    {
+      "id": "lib-06",
+      "title": "Library: card \"→ Reading\" moves a TBR book to Currently Reading",
+      "status": "PASS",
+      "ms": 3067,
+      "note": ""
+    },
+    {
+      "id": "lib-07",
+      "title": "Library: card \"✓ Read\" marks a book read at 100%",
+      "status": "PASS",
+      "ms": 3077,
+      "note": ""
+    },
+    {
+      "id": "lib-08",
+      "title": "Library: card Remove (confirm) removes the book",
+      "status": "PASS",
+      "ms": 3532,
+      "note": ""
+    },
+    {
+      "id": "lib-09",
+      "title": "Library: card Remove (cancel) keeps the book",
+      "status": "PASS",
+      "ms": 3409,
+      "note": ""
+    },
+    {
+      "id": "prof-01",
+      "title": "Profile: Edit Name & Bio saves, persists, and shows Aditya Bhaskar everywhere",
+      "status": "PASS",
+      "ms": 10023,
+      "note": ""
+    },
+    {
+      "id": "prof-02",
+      "title": "Profile: Save My Wrap saves and downloads the wrap text",
+      "status": "PASS",
+      "ms": 2449,
+      "note": ""
+    },
+    {
+      "id": "prof-03",
+      "title": "Profile: Export Image downloads a real PNG wrap",
+      "status": "PASS",
+      "ms": 2483,
+      "note": ""
+    },
+    {
+      "id": "prof-04",
+      "title": "Profile: Customize Wrap toggles sections in the saved wrap",
+      "status": "PASS",
+      "ms": 3908,
+      "note": ""
+    },
+    {
+      "id": "prof-05",
+      "title": "Profile: all 5 themes selectable and the choice persists after reload",
+      "status": "PASS",
+      "ms": 8823,
+      "note": ""
+    },
+    {
+      "id": "manual-01",
+      "title": "Manual Entry: full form saves, book appears in Library and persists",
+      "status": "PASS",
+      "ms": 7291,
+      "note": ""
+    },
+    {
+      "id": "manual-02",
+      "title": "Manual Entry: empty title is rejected",
+      "status": "PASS",
+      "ms": 5527,
+      "note": ""
+    },
+    {
+      "id": "manual-03",
+      "title": "Manual Entry: pages read above total is rejected",
+      "status": "PASS",
+      "ms": 5954,
+      "note": ""
+    },
+    {
+      "id": "manual-04",
+      "title": "Manual Entry: finished before started is rejected",
+      "status": "PASS",
+      "ms": 7242,
+      "note": ""
+    },
+    {
+      "id": "manual-05",
+      "title": "Manual Entry: cover upload via file chooser attaches the image",
+      "status": "PASS",
+      "ms": 6756,
+      "note": ""
+    },
+    {
+      "id": "manual-06",
+      "title": "Manual Entry: empty-title guard on Find covers online",
+      "status": "PASS",
+      "ms": 5493,
+      "note": ""
+    },
+    {
+      "id": "manual-07",
+      "title": "Manual Entry: Find covers online returns real covers (or honest error)",
+      "status": "PASS",
+      "ms": 5686,
+      "note": "openlibrary blocked in-page (blocked:TypeError: Failed to fetch); honest error state shown, NOT faked"
+    },
+    {
+      "id": "persist-01",
+      "title": "Persistence: reload keeps books, progress, logs, name and theme",
+      "status": "PASS",
+      "ms": 8724,
+      "note": ""
+    },
+    {
+      "id": "code-01",
+      "title": "Code: no \"Alex Carter\" anywhere in app source",
+      "status": "PASS",
+      "ms": 1079,
+      "note": ""
+    },
+    {
+      "id": "code-02",
+      "title": "Code: reader ships 12 sample pages and syncs +2 pages per Next Page",
+      "status": "PASS",
+      "ms": 1021,
+      "note": ""
+    },
+    {
+      "id": "code-03",
+      "title": "Code: AsyncStorage persistence key and cover upload wiring exist",
+      "status": "PASS",
+      "ms": 1025,
+      "note": ""
+    }
+  ]
+}

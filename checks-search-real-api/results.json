@@ -1,0 +1,148 @@
+{
+  "mode": "online-intercepted",
+  "passed": 28,
+  "total": 28,
+  "results": [
+    {
+      "name": "robin: library zero-match line shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin: web section headed FROM THE WEB / Real books online",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin: Robin Hood (Howard Pyle) in web results",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin: The Monk Who Sold His Ferrari (Robin Sharma)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin: Assassin's Apprentice (Robin Hobb)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin: The 5 a.m. Club (Robin Sharma)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin: source labelled via Open Library",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin: real OL cover images rendered",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin: no dead-end text",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: source chooser appears",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: Pages (optional) field shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: nothing selected -> hint shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: edition lookup fills exact pages",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: disabled Add to Library is a no-navigation no-op",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: hint clears once Paperback is chosen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: opens Book Detail for the added book",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: added book starts at 296 pages, not 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: re-search switches to More from Howard Pyle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: added book shows In Library on re-search",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "add: added book found in library section",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "robin sharma: Monk + 5 a.m. Club in web results",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dune: 1 library result + More from Frank Herbert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dune: Dune Messiah in web results",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "andy weir: More from Andy Weir + The Martian",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "atomic habits: library hit + More from James Clear",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sapiens: library hit + More from Yuval Noah Harari",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nonsense: library empty line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nonsense: web empty line",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "errors": []
+}

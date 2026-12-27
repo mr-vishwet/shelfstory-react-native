@@ -1,0 +1,5 @@
+== running 1 tests ==
+FAIL home-09 Home: TBR Shuffle widget button opens Shuffle — expected text not found within 15000ms: "Shuffle My TBR"
+
+== 0/1 PASS, 1 FAIL ==
+results: /home/hatch/workspace/shelfstory-react-native/checks-e2e-mobile/results.md
