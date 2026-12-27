@@ -3,7 +3,7 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#FFF6E9",
-        "foregroundImage": "./src/assets/logo.png"
+        "foregroundImage": "./src/assets/logo-adaptive-foreground.png"
       },
       "package": "com.shelfstory.app"
     },
