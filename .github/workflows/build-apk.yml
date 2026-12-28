@@ -8,6 +8,16 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    # The app reads its secrets ONLY from src/secrets.enc.json (AES-256
+    # encrypted values committed to git), decrypted at runtime with the
+    # passphrase from the SECRETS_PASSPHRASE GitHub secret. No plaintext
+    # Supabase key is ever in the repo or inlined into the APK bundle.
+    # The EXPO_PUBLIC_ prefix makes the passphrase available to the JS
+    # bundle at build time (Metro inlines it during the gradle release
+    # build). SECRETS_PASSPHRASE must be created as a GitHub secret - it
+    # is NOT in this file and never in the repo.
+    env:
+      EXPO_PUBLIC_SECRETS_PASSPHRASE: ${{ secrets.SECRETS_PASSPHRASE }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
