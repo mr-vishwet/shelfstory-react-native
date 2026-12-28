@@ -1,6 +1,6 @@
 import { THEMES } from './data'
 
-export const COLORS = { cream: '#FFF6E9', ink: '#191410', brown: '#8B5E34', terra: '#D96C4F' }
+export const COLORS = { cream: '#FFF6E9', ink: '#191410', brown: '#8B5E34', terra: '#E85D3D' }
 
 export function themeFor(id) {
   return THEMES.find((t) => t.id === id) || THEMES[0]

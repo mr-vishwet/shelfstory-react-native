@@ -40,7 +40,7 @@ function FinderThumb({ cv, selected, borderColor, muted, onPress }) {
   return (
     <TouchableOpacity onPress={onPress} style={{ width: '20%', padding: 3 }}>
       <View style={{ width: '100%', aspectRatio: 2 / 3, borderRadius: 6, overflow: 'hidden', borderWidth: selected ? 3 : 1, borderColor: selected ? COLORS.terra : borderColor, backgroundColor: COLORS.brown, padding: 3, justifyContent: 'center' }}>
-        <Text style={{ fontFamily: 'Playfair', color: '#FFF6E9', fontSize: 9, fontWeight: '700' }} numberOfLines={3}>{cv.label}</Text>
+        <Text style={{ fontFamily: 'Fraunces', color: '#FFF6E9', fontSize: 9, fontWeight: '700' }} numberOfLines={3}>{cv.label}</Text>
         {!failed && (
           <Image source={{ uri: cv.thumb }} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: loaded ? 1 : 0 }} resizeMode="cover" />
         )}
@@ -202,7 +202,7 @@ export function AddBookScreen({ navigation }) {
               <View key={`${r.title}|${r.author}`} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
                 <Cover book={{ ...r, cover: null, coverUrl: r.coverUrl || null, color: '#8B5E34' }} w={48} h={72} />
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={{ fontFamily: 'Playfair', fontSize: 16, color: c.text, fontWeight: '700' }}>{r.title}</Text>
+                  <Text style={{ fontFamily: 'Fraunces', fontSize: 16, color: c.text, fontWeight: '700' }}>{r.title}</Text>
                   <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted }}>{r.author}{r.pages ? ` · ${r.pages} pages` : ''}</Text>
                 </View>
                 <Btn label="+ Add" primary onPress={() => add(r)} />
@@ -405,7 +405,7 @@ export function DetailScreen({ route, navigation }) {
         <View style={{ flexDirection: 'row' }}>
           <Cover book={book} w={120} h={180} />
           <View style={{ flex: 1, marginLeft: 16 }}>
-            <Text style={{ fontFamily: 'Playfair', fontSize: 26, color: c.text, fontWeight: '700' }}>{book.title}</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 26, color: c.text, fontWeight: '700' }}>{book.title}</Text>
             <Text style={{ fontFamily: 'Inter', fontSize: 15, color: c.muted, marginTop: 4 }}>by {book.author}</Text>
             <Text style={{ fontFamily: 'Inter', fontSize: 15, color: c.text, marginTop: 6 }}>{book.rating ? `${book.rating} ★` : 'No rating yet'}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>{(book.tags || []).map((t) => <Chip key={t} c={c} label={t} active={false} />)}</View>
@@ -447,7 +447,7 @@ export function DetailScreen({ route, navigation }) {
       <Glass c={c} style={{ marginTop: 14 }}>
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', fontSize: 16, color: c.text }}>Your Notes — Private</Text>
         <Sub c={c}>Only you can see these notes.</Sub>
-        {(book.notes || []).map((n, i) => <Text key={i} style={{ fontFamily: 'Playfair', fontStyle: 'italic', fontSize: 15, color: c.text, marginTop: 8 }}>"{n}"</Text>)}
+        {(book.notes || []).map((n, i) => <Text key={i} style={{ fontFamily: 'Fraunces', fontStyle: 'italic', fontSize: 15, color: c.text, marginTop: 8 }}>"{n}"</Text>)}
         <TextInput value={note} onChangeText={setNote} placeholder="Add a private note..." placeholderTextColor={c.muted} style={{ backgroundColor: c.inputBg, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 10, color: c.text, marginTop: 10 }} />
         <Btn label="Add Note" onPress={() => { if (note.trim()) { updateBook(book.id, { notes: [...(book.notes || []), note.trim()] }); setNote(''); setNoteMsg('') } else { setNoteMsg('Write a note first — the field is empty.') } }} style={{ marginTop: 8 }} />
         {noteMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, color: COLORS.terra, fontWeight: '700', marginTop: 8 }}>{noteMsg}</Text> : null}
@@ -492,7 +492,7 @@ export function ReadingScreen({ route, navigation }) {
             <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
               <Cover book={b} w={48} h={72} />
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ fontFamily: 'Playfair', fontSize: 16, color: c.text, fontWeight: '700' }}>{b.title}</Text>
+                <Text style={{ fontFamily: 'Fraunces', fontSize: 16, color: c.text, fontWeight: '700' }}>{b.title}</Text>
                 <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted }}>{pct(b)}% · {b.pagesRead} of {b.pages}</Text>
               </View>
               <Btn label="Open" onPress={() => navigation.navigate('Detail', { id: b.id })} />
@@ -504,7 +504,7 @@ export function ReadingScreen({ route, navigation }) {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Cover book={book} w={64} h={96} />
           <View style={{ flex: 1, marginLeft: 12, marginRight: 10, flexShrink: 1 }}>
-            <Text style={{ fontFamily: 'Playfair', fontSize: 20, color: c.text, fontWeight: '700' }}>{book.title}</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 20, color: c.text, fontWeight: '700' }}>{book.title}</Text>
             <Text style={{ fontFamily: 'Inter', color: c.muted }}>{pct(book)}% · {book.pagesRead} of {book.pages} pages</Text>
             <Text style={{ fontFamily: 'Inter', color: c.text, fontWeight: '700', marginTop: 4 }}>{d.todayMinutes} minutes today</Text>
             {book.source === 'ebook' && <Text style={{ fontFamily: 'Inter', color: c.muted, marginTop: 4 }}>Timer and progress auto-sync from the reader.</Text>}
@@ -527,7 +527,7 @@ export function ReadingScreen({ route, navigation }) {
           {d.weekMinutes.map((day, i) => <View key={i} style={{ flex: 1, alignItems: 'center' }}><View style={{ width: 16, height: (day.n / weekMax) * 55, backgroundColor: COLORS.terra, borderRadius: 4 }} /><Text style={{ fontSize: 9, color: c.muted, marginTop: 3 }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</Text></View>)}
         </View>
         {(book.notes || [])[0] ? (
-          <Text style={{ fontFamily: 'Playfair', fontStyle: 'italic', fontSize: 15, color: c.text, marginTop: 10 }}>“{(book.notes || [])[0]}”</Text>
+          <Text style={{ fontFamily: 'Fraunces', fontStyle: 'italic', fontSize: 15, color: c.text, marginTop: 10 }}>“{(book.notes || [])[0]}”</Text>
         ) : (
           <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, marginTop: 10 }}>No notes on this book yet — add one from the book’s detail page.</Text>
         )}

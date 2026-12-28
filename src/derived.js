@@ -7,7 +7,7 @@
 // values that used to be hardcoded in data.js.
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const GENRE_COLORS = ['#D96C4F', '#8B5E34', '#5b7a4a', '#c9a86a', '#1d2f4a', '#233a6b', '#b4551f', '#7a6a4f']
+const GENRE_COLORS = ['#E85D3D', '#8B5E34', '#5b7a4a', '#c9a86a', '#1d2f4a', '#233a6b', '#b4551f', '#7a6a4f']
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 function dayKey(d) {

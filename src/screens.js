@@ -69,7 +69,7 @@ export function HomeScreen({ navigation }) {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Image source={require('./assets/logo.png')} style={{ width: 36, height: 36, borderRadius: 8 }} resizeMode="contain" />
           <View style={{ marginLeft: 10 }}>
-            <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700' }}>ShelfStory</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 22, color: c.text, fontWeight: '700' }}>ShelfStory</Text>
             <Text style={{ fontFamily: 'Inter', fontSize: 11, color: c.muted }}>V1 · Personal Use Only</Text>
           </View>
         </View>
@@ -93,7 +93,7 @@ export function HomeScreen({ navigation }) {
               <View style={{ flexDirection: 'row', marginTop: 10 }}>
                 <Cover book={featured} w={64} h={96} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={{ fontFamily: 'Playfair', fontSize: 18, color: c.text, fontWeight: '700' }}>{featured.title}</Text>
+                  <Text style={{ fontFamily: 'Fraunces', fontSize: 18, color: c.text, fontWeight: '700' }}>{featured.title}</Text>
                   <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted }}>by {featured.author}</Text>
                   <Bar c={c} value={pct(featured)} style={{ marginTop: 10 }} />
                   <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.text, marginTop: 6, fontWeight: '700' }}>{pct(featured)}% · {featured.pagesRead} of {featured.pages} pages</Text>
@@ -141,7 +141,7 @@ export function HomeScreen({ navigation }) {
             {w.streak && (
               <Glass c={c} style={{ flex: 1, marginRight: 7 }}>
                 <Text style={{ fontSize: 22 }}>🔥</Text>
-                <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700' }}>{statsOf(state).streakDays} <Text style={{ fontSize: 14 }}>days</Text></Text>
+                <Text style={{ fontFamily: 'Fraunces', fontSize: 22, color: c.text, fontWeight: '700' }}>{statsOf(state).streakDays} <Text style={{ fontSize: 14 }}>days</Text></Text>
                 <Sub c={c}>Reading streak — keep it going!</Sub>
                 <Text style={{ fontFamily: 'Inter', color: c.muted, fontSize: 12, marginTop: 6 }}>M  T  W  T  F  S  S</Text>
               </Glass>
@@ -149,7 +149,7 @@ export function HomeScreen({ navigation }) {
             {w.goal && (
               <Glass c={c} style={{ flex: 1, marginLeft: 7 }}>
                 <Text style={{ fontFamily: 'Inter', fontSize: 11, letterSpacing: 1, color: c.muted }}>GOAL</Text>
-                <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700', marginTop: 6 }}>{booksRead} <Text style={{ fontSize: 14 }}>of {goal}</Text></Text>
+                <Text style={{ fontFamily: 'Fraunces', fontSize: 22, color: c.text, fontWeight: '700', marginTop: 6 }}>{booksRead} <Text style={{ fontSize: 14 }}>of {goal}</Text></Text>
                 <Bar c={c} value={Math.round((booksRead / goal) * 100)} style={{ marginTop: 8 }} />
                 <Sub c={c}>books · 2026 Reading Goal — {toGo} to go</Sub>
               </Glass>
@@ -158,7 +158,7 @@ export function HomeScreen({ navigation }) {
           {w.shuffle && (
             <Glass c={c} style={{ marginTop: 14 }}>
               <Text style={{ fontFamily: 'Inter', fontSize: 11, letterSpacing: 1, color: c.muted }}>TBR SHUFFLE</Text>
-              <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700', marginTop: 6 }}>{tbrCount} waiting</Text>
+              <Text style={{ fontFamily: 'Fraunces', fontSize: 22, color: c.text, fontWeight: '700', marginTop: 6 }}>{tbrCount} waiting</Text>
               <Sub c={c}>Ready to discover your next book?</Sub>
               <Btn label="Shuffle Now" primary onPress={() => navigation.navigate('Shuffle')} style={{ marginTop: 10 }} />
             </Glass>
@@ -263,7 +263,7 @@ export function LibraryScreen({ navigation }) {
             <View key={b.id} style={{ width: '47%', margin: '1.5%', borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 10 }}>
               <TouchableOpacity onPress={() => navigation.navigate('Detail', { id: b.id })} style={{ alignItems: 'center' }}>
                 <Cover book={b} w={110} h={165} />
-                <Text style={{ fontFamily: 'Playfair', fontSize: 15, color: c.text, fontWeight: '700', marginTop: 8, textAlign: 'center' }} numberOfLines={2}>{b.title}</Text>
+                <Text style={{ fontFamily: 'Fraunces', fontSize: 15, color: c.text, fontWeight: '700', marginTop: 8, textAlign: 'center' }} numberOfLines={2}>{b.title}</Text>
                 <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginTop: 2, textAlign: 'center' }} numberOfLines={1}>{b.author}</Text>
                 <View style={{ marginTop: 4 }}><Stars rating={b.rating} /></View>
               </TouchableOpacity>
@@ -343,7 +343,7 @@ export function ShuffleScreen({ navigation }) {
       {!revealed ? (
         pool.length === 0 ? (
           <Glass c={c} style={{ marginTop: 14, alignItems: 'center', paddingVertical: 28 }}>
-            <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700', textAlign: 'center' }}>No books match those filters</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 22, color: c.text, fontWeight: '700', textAlign: 'center' }}>No books match those filters</Text>
             <Sub c={c}>Try clearing a filter to widen the draw.</Sub>
             <Btn label="Clear Filters" primary onPress={() => { setMood(null); setUnder300(false); setEbookOnly(false) }} style={{ marginTop: 14 }} />
           </Glass>
@@ -355,7 +355,7 @@ export function ShuffleScreen({ navigation }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 14 }}>
               {pool[0] && <View style={{ opacity: 0.55, marginRight: 10 }}><Cover book={pool[0]} w={52} h={78} /></View>}
               <View style={{ width: 104, height: 156, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: '#FFF6E9', backgroundColor: '#1c130c', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: 'Playfair', fontSize: 72, color: '#FFF6E9', fontWeight: '700' }}>?</Text>
+                <Text style={{ fontFamily: 'Fraunces', fontSize: 72, color: '#FFF6E9', fontWeight: '700' }}>?</Text>
               </View>
               {pool[1] && <View style={{ opacity: 0.55, marginLeft: 10 }}><Cover book={pool[1]} w={52} h={78} /></View>}
             </View>
@@ -366,7 +366,7 @@ export function ShuffleScreen({ navigation }) {
                 ))}
               </View>
             )}
-            <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: '#FFF6E9', fontWeight: '700', marginTop: 16, textAlign: 'center' }}>Your next adventure is waiting</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 22, color: '#FFF6E9', fontWeight: '700', marginTop: 16, textAlign: 'center' }}>Your next adventure is waiting</Text>
             <Text style={{ fontFamily: 'Inter', fontSize: 14, color: 'rgba(255,246,233,0.75)', marginTop: 4 }}>{pool.length} book{pool.length === 1 ? '' : 's'} waiting on your TBR</Text>
             <Btn label="Shuffle My TBR" primary onPress={shuffle} style={{ marginTop: 14 }} />
           </View>
@@ -376,7 +376,7 @@ export function ShuffleScreen({ navigation }) {
           <View style={{ flexDirection: 'row' }}>
             <Cover book={revealed} w={96} h={144} />
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700' }}>{revealed.title}</Text>
+              <Text style={{ fontFamily: 'Fraunces', fontSize: 22, color: c.text, fontWeight: '700' }}>{revealed.title}</Text>
               <Text style={{ fontFamily: 'Inter', fontSize: 14, color: c.muted }}>by {revealed.author}</Text>
               <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, marginTop: 4 }}>{revealed.pages} pages{revealed.rating ? ` · ${revealed.rating} ★` : ''}</Text>
               <View style={{ marginTop: 8 }}><SourceBadge c={c} source={revealed.source} /></View>
@@ -467,6 +467,13 @@ export function StatsScreen() {
   // the counts are exact and sum to booksRead (all zero when nothing
   // is finished yet - the donut then shows the empty-state note below).
   const genreCounts = d.readGenreSplit
+  // The monthly chart and the donut count only what the library rows
+  // prove: finishes with a recorded date (monthly) and finished rows
+  // (donut). The headline total (stats.booksRead) is the pre-app
+  // baseline, so the two never agree on seed data — say so instead of
+  // letting the screen contradict itself.
+  const datedFinished = d.monthlyBooks.reduce((s, m) => s + m.n, 0)
+  const genreTotal = genreCounts.reduce((s, g) => s + g.count, 0)
   // Streak heatmap: the last 4 weeks as a grid. The most recent
   // streakDays are filled; the older days are empty.
   const heatDays = Array.from({ length: 28 }, (_, i) => ({ filled: i >= 28 - stats.streakDays }))
@@ -504,7 +511,7 @@ export function StatsScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
         {statCards.map((s) => (
           <Glass key={s.label} c={c} style={{ width: '47%', margin: '1.5%' }}>
-            <Text style={{ fontFamily: 'Playfair', fontSize: 24, color: c.text, fontWeight: '700' }}>{s.n}</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 24, color: c.text, fontWeight: '700' }}>{s.n}</Text>
             <Sub c={c}>{s.label}</Sub>
             <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginTop: 6 }}>{s.sub}</Text>
             <Text style={{ fontFamily: 'Inter', fontSize: 12, fontWeight: '700', color: COLORS.terra, marginTop: 2 }}>{s.delta}</Text>
@@ -521,8 +528,11 @@ export function StatsScreen() {
           <AreaChart c={c} data={chartMode === 'books' ? d.monthlyBooks : weekData} height={140} />
         </View>
         <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginTop: 6 }}>
-          {chartMode === 'books' ? `${stats.booksRead} books in 2026${d.mostReadMonth ? ` · most in ${d.mostReadMonth}` : ''}` : weekTotal === 0 ? 'No reading logged this week yet' : `${weekTotal} minutes this week · best day ${bestDayName} (${bestDayMinutes} min)`}
+          {chartMode === 'books' ? (datedFinished === 0 ? 'No dated finishes in 2026 yet' : `${datedFinished} finished in 2026 with a recorded date`) + (d.mostReadMonth ? ` · most in ${d.mostReadMonth}` : '') : weekTotal === 0 ? 'No reading logged this week yet' : `${weekTotal} minutes this week · best day ${bestDayName} (${bestDayMinutes} min)`}
         </Text>
+        {chartMode === 'books' && stats.booksRead > datedFinished ? (
+          <Sub c={c} style={{ marginTop: 4 }}>Your {stats.booksRead} finished books in total predate the app, so they have no finish date and don&apos;t appear by month.</Sub>
+        ) : null}
       </Glass>
       <Glass c={c} style={{ marginTop: 14 }}>
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Reading Source</Text>
@@ -539,23 +549,28 @@ export function StatsScreen() {
       </Glass>
       <Glass c={c} style={{ marginTop: 14 }}>
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Genre Breakdown</Text>
-        {stats.booksRead === 0 ? (
+        {genreTotal === 0 ? (
           <Sub c={c} style={{ marginTop: 8 }}>No finished books yet — the breakdown appears once you finish a book.</Sub>
         ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
-            <Donut segments={genreCounts} size={150} thickness={22} centerTop={String(stats.booksRead)} centerBottom="books" centerColor={c.text} centerMuted={c.muted} />
-          <View style={{ flex: 1, marginLeft: 16 }}>
-            {genreCounts.map((g) => (
-              <View key={g.name} style={{ marginBottom: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: g.color, marginRight: 8 }} />
-                  <Text style={{ fontFamily: 'Inter', fontSize: 14, color: c.text }}>{g.name}</Text>
-                </View>
-                <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginLeft: 20 }}>{g.count} books · {g.pct}%</Text>
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+              <Donut segments={genreCounts} size={150} thickness={22} centerTop={String(genreTotal)} centerBottom="books" centerColor={c.text} centerMuted={c.muted} />
+              <View style={{ flex: 1, marginLeft: 16 }}>
+                {genreCounts.map((g) => (
+                  <View key={g.name} style={{ marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: g.color, marginRight: 8 }} />
+                      <Text style={{ fontFamily: 'Inter', fontSize: 14, color: c.text }}>{g.name}</Text>
+                    </View>
+                    <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginLeft: 20 }}>{g.count} books · {g.pct}%</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-        </View>
+            </View>
+            {stats.booksRead > genreTotal ? (
+              <Sub c={c} style={{ marginTop: 8 }}>Showing {genreTotal} finished {genreTotal === 1 ? 'book' : 'books'} from your library · {stats.booksRead} finished in total.</Sub>
+            ) : null}
+          </>
         )}
       </Glass>
       <Glass c={c} style={{ marginTop: 14 }}>
@@ -580,10 +595,10 @@ export function StatsScreen() {
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Top 5 Books This Year</Text>
         {top5.map((b, i) => (
           <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
-            <Text style={{ fontFamily: 'Playfair', fontSize: 18, fontWeight: '700', color: COLORS.terra, width: 22 }}>{i + 1}</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 18, fontWeight: '700', color: COLORS.terra, width: 22 }}>{i + 1}</Text>
             <Cover book={b} w={40} h={60} />
             <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={{ fontFamily: 'Playfair', fontSize: 15, color: c.text, fontWeight: '700' }} numberOfLines={1}>{b.title}</Text>
+              <Text style={{ fontFamily: 'Fraunces', fontSize: 15, color: c.text, fontWeight: '700' }} numberOfLines={1}>{b.title}</Text>
               <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted }}>{b.author} · {b.pages} pages</Text>
               <View style={{ marginTop: 2 }}><Stars rating={b.rating} size={12} /></View>
             </View>
@@ -671,7 +686,7 @@ export function ProfileScreen({ navigation }) {
     if (!x) { reject(new Error('no canvas')); return }
     x.fillStyle = '#FFF6E9'
     x.fillRect(0, 0, 780, 1240)
-    x.fillStyle = '#D96C4F'
+    x.fillStyle = '#E85D3D'
     x.fillRect(0, 0, 780, 14)
     x.textAlign = 'left'
     x.fillStyle = '#191410'
@@ -686,7 +701,7 @@ export function ProfileScreen({ navigation }) {
       const by = 208 + Math.floor(i / 2) * 140
       x.fillStyle = '#ffffff'
       x.fillRect(bx, by, 324, 116)
-      x.strokeStyle = '#D96C4F'
+      x.strokeStyle = '#E85D3D'
       x.lineWidth = 2
       x.strokeRect(bx, by, 324, 116)
       x.fillStyle = '#191410'
@@ -712,7 +727,7 @@ export function ProfileScreen({ navigation }) {
       d.monthlyBooks.forEach((m, i) => {
         const bx = 48 + i * 58
         const bh = (m.n / maxM) * 150
-        x.fillStyle = '#D96C4F'
+        x.fillStyle = '#E85D3D'
         x.fillRect(bx, 950 - bh, 34, bh)
         x.fillStyle = '#191410'
         x.font = '20px Georgia, serif'
@@ -786,7 +801,7 @@ export function ProfileScreen({ navigation }) {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: COLORS.terra, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 24, fontWeight: '700' }}>{initials}</Text></View>
           <View style={{ marginLeft: 14, flex: 1 }}>
-            <Text style={{ fontFamily: 'Playfair', fontSize: 24, color: c.text, fontWeight: '700' }}>{prof.name}</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 24, color: c.text, fontWeight: '700' }}>{prof.name}</Text>
             <Sub c={c}>{prof.bio}</Sub>
           </View>
         </View>
@@ -806,7 +821,7 @@ export function ProfileScreen({ navigation }) {
         {profileMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra, marginTop: 8 }}>{profileMsg}</Text> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
           {[[disp.booksRead, 'books read'], [disp.hours, 'hours'], [disp.streakDays, 'day streak'], [d.favoriteGenre || '—', 'favorite genre']].map(([n, l]) => (
-            <View key={l} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 2 }}><Text style={{ fontFamily: 'Playfair', fontSize: 18, color: c.text, fontWeight: '700', textAlign: 'center' }}>{n}</Text><Text style={{ fontFamily: 'Inter', fontSize: 11, color: c.muted, textAlign: 'center' }}>{l}</Text></View>
+            <View key={l} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 2 }}><Text style={{ fontFamily: 'Fraunces', fontSize: 18, color: c.text, fontWeight: '700', textAlign: 'center' }}>{n}</Text><Text style={{ fontFamily: 'Inter', fontSize: 11, color: c.muted, textAlign: 'center' }}>{l}</Text></View>
           ))}
         </View>
         <Text style={{ fontFamily: 'Inter', color: c.text, marginTop: 12 }}>Annual Goal: {disp.booksRead} of {d.goalTotal} books</Text>
@@ -818,7 +833,7 @@ export function ProfileScreen({ navigation }) {
         <H c={c} style={{ fontSize: 22 }}>Your 2026 in Books</H>
         {wrap.topBook && d.topBook ? <Sub c={c}>Top Book: {d.topBook} · Top Author: {d.topAuthor}</Sub> : null}
         <Sub c={c}>Total Pages {disp.pages.toLocaleString()}{wrap.months && d.mostReadMonth ? ` · Most Read Month ${d.mostReadMonth}` : ''}</Sub>
-        {wrap.quote && <Text style={{ fontFamily: 'Playfair', fontStyle: 'italic', fontSize: 16, color: c.text, marginTop: 10 }}>"{quote}"</Text>}
+        {wrap.quote && <Text style={{ fontFamily: 'Fraunces', fontStyle: 'italic', fontSize: 16, color: c.text, marginTop: 10 }}>"{quote}"</Text>}
         {wrap.source && (
           <>
             <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text, marginTop: 12 }}>Reading Source</Text>

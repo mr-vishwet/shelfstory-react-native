@@ -72,7 +72,7 @@ export function Donut({ segments, size = 150, thickness = 22, centerTop, centerB
           return el
         })}
       </Svg>
-      <Text style={{ fontFamily: 'Playfair', fontSize: 24, fontWeight: '700', color: centerColor }}>{centerTop}</Text>
+      <Text style={{ fontFamily: 'Fraunces', fontSize: 24, fontWeight: '700', color: centerColor }}>{centerTop}</Text>
       <Text style={{ fontFamily: 'Inter', fontSize: 12, color: centerMuted }}>{centerBottom}</Text>
     </View>
   )
@@ -90,7 +90,7 @@ export function ProgressRing({ c, value, size = 84, stroke = 8, centerColor }) {
         <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={COLORS.terra} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={`${frac * circ} ${circ}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
-      <Text style={{ fontFamily: 'Playfair', fontSize: 19, fontWeight: '700', color: centerColor || c.text }}>{value}%</Text>
+      <Text style={{ fontFamily: 'Fraunces', fontSize: 19, fontWeight: '700', color: centerColor || c.text }}>{value}%</Text>
     </View>
   )
 }
@@ -113,7 +113,7 @@ export function Glass({ c, style, children }) {
 }
 
 export function H({ c, children, style }) {
-  return <Text style={[{ fontFamily: 'Playfair', fontSize: 26, color: c.text, fontWeight: '700' }, style]}>{children}</Text>
+  return <Text style={[{ fontFamily: 'Fraunces', fontSize: 26, color: c.text, fontWeight: '700' }, style]}>{children}</Text>
 }
 export function Sub({ c, children, style }) {
   return <Text style={[{ fontFamily: 'Inter', fontSize: 14, color: c.muted, lineHeight: 20 }, style]}>{children}</Text>
@@ -166,7 +166,7 @@ export function Cover({ book, w = 72, h = 108, style }) {
   const [loaded, setLoaded] = useState(false)
   const tile = (
     <View style={[{ width: w, height: h, borderRadius: 8, backgroundColor: book.color || COLORS.brown, padding: 6, justifyContent: 'center' }, style]}>
-      <Text style={{ fontFamily: 'Playfair', color: '#FFF6E9', fontSize: 12, fontWeight: '700' }} numberOfLines={3}>{book.title}</Text>
+      <Text style={{ fontFamily: 'Fraunces', color: '#FFF6E9', fontSize: 12, fontWeight: '700' }} numberOfLines={3}>{book.title}</Text>
       <Text style={{ fontFamily: 'Inter', color: 'rgba(255,246,233,0.8)', fontSize: 9, marginTop: 4 }} numberOfLines={2}>{book.author}</Text>
     </View>
   )
@@ -197,7 +197,7 @@ export function ConfirmModal({ c, title, message, confirmLabel, onConfirm, onCan
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(8,6,4,0.72)', alignItems: 'center', justifyContent: 'center', padding: 24, paddingTop: 24 + insets.top, paddingBottom: 24 + insets.bottom, zIndex: 50 }}>
       <View style={{ width: '100%', maxWidth: 340, backgroundColor: c.cardSolid, borderWidth: 1, borderColor: c.border, borderRadius: 18, padding: 20 }}>
-        <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700' }}>{title}</Text>
+        <Text style={{ fontFamily: 'Fraunces', fontSize: 22, color: c.text, fontWeight: '700' }}>{title}</Text>
         <Text style={{ fontFamily: 'Inter', fontSize: 14, color: c.muted, lineHeight: 20, marginTop: 8 }}>{message}</Text>
         <View style={{ flexDirection: 'row', marginTop: 16 }}>
           <TouchableOpacity onPress={onCancel} style={{ flex: 1, marginRight: 6, borderWidth: 1, borderColor: c.border, backgroundColor: c.cardSolid, borderRadius: 999, paddingVertical: 12, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
@@ -217,7 +217,7 @@ export function BookRow({ c, book, onPress }) {
     <TouchableOpacity onPress={onPress} style={{ flexDirection: 'row', marginBottom: 14 }}>
       <Cover book={book} />
       <View style={{ flex: 1, marginLeft: 12, justifyContent: 'center' }}>
-        <Text style={{ fontFamily: 'Playfair', fontSize: 16, color: c.text, fontWeight: '700' }} numberOfLines={2}>{book.title}</Text>
+        <Text style={{ fontFamily: 'Fraunces', fontSize: 16, color: c.text, fontWeight: '700' }} numberOfLines={2}>{book.title}</Text>
         <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, marginTop: 2 }}>{book.author}{book.rating ? ` · ${book.rating} ★` : ''}</Text>
         <Bar c={c} value={pct(book)} style={{ marginTop: 8 }} />
         <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginTop: 4 }}>{pct(book)}% · {book.pagesRead || 0} of {book.pages} pages</Text>

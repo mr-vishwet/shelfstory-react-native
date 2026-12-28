@@ -69,7 +69,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     Font.loadAsync({
-      Playfair: require('./src/assets/fonts/PlayfairDisplay.ttf'),
+      Fraunces: require('./src/assets/fonts/Fraunces.ttf'),
       Inter: require('./src/assets/fonts/Inter.ttf'),
     }).catch(() => {}).finally(() => setReady(true))
   }, [])

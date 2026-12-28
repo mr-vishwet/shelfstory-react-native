@@ -197,15 +197,15 @@ function WebBookRow({ c, r, source, inLibraryBook, adding, addSource, setAddSour
         {r.coverUrl && !deadCovers[r.coverUrl] && !coverFailed
           ? (
             <View style={{ width: 48, height: 72, borderRadius: 6, overflow: 'hidden', backgroundColor: COLORS.brown, padding: 4, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: 'Playfair', color: '#FFF6E9', fontSize: 10, fontWeight: '700' }} numberOfLines={3}>{r.title}</Text>
+              <Text style={{ fontFamily: 'Fraunces', color: '#FFF6E9', fontSize: 10, fontWeight: '700' }} numberOfLines={3}>{r.title}</Text>
               <Image source={{ uri: r.coverUrl }} onLoad={() => setCoverLoaded(true)} onError={() => { setCoverFailed(true); onCoverError(r.coverUrl) }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: coverLoaded ? 1 : 0 }} resizeMode="cover" />
             </View>
           )
           : <View style={{ width: 48, height: 72, borderRadius: 6, backgroundColor: COLORS.brown, padding: 4, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: 'Playfair', color: '#FFF6E9', fontSize: 10, fontWeight: '700' }} numberOfLines={3}>{r.title}</Text>
+              <Text style={{ fontFamily: 'Fraunces', color: '#FFF6E9', fontSize: 10, fontWeight: '700' }} numberOfLines={3}>{r.title}</Text>
             </View>}
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <Text style={{ fontFamily: 'Playfair', fontSize: 15, color: c.text, fontWeight: '700' }} numberOfLines={2}>{r.title}</Text>
+          <Text style={{ fontFamily: 'Fraunces', fontSize: 15, color: c.text, fontWeight: '700' }} numberOfLines={2}>{r.title}</Text>
           <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginTop: 2 }}>
             {r.author}{r.pages ? ` · ${r.pages} pages` : ''}{r.firstYear ? ` · ${r.firstYear}` : ''}
           </Text>
@@ -391,7 +391,7 @@ export function GlobalSearch({ navigation, onActiveChange }) {
           {/* Section 2 — From the web (real books, live from the catalogue) */}
           <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
             <Text style={{ fontFamily: 'Inter', fontSize: 11, letterSpacing: 1, color: c.muted }}>FROM THE WEB</Text>
-            <Text style={{ fontFamily: 'Playfair', fontSize: 18, color: c.text, fontWeight: '700', marginTop: 4 }}>
+            <Text style={{ fontFamily: 'Fraunces', fontSize: 18, color: c.text, fontWeight: '700', marginTop: 4 }}>
               {author ? `More from ${author}` : 'Real books online'}
             </Text>
             {!author && (
