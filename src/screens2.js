@@ -2,9 +2,16 @@ import React, { useState, useEffect, useRef } from 'react'
 import { View, Text, TextInput, ScrollView, TouchableOpacity, Image, Platform, AppState } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import * as FileSystem from 'expo-file-system'
-import { useStore, pct, uid } from './store'
+import { useStore, pct, uid, completionFor } from './store'
 import { themeColors, COLORS } from './theme'
-import { FETCH_RESULTS, PROFILE, TODAY_MINUTES } from './data'
+import { fetchWebBooks } from './search'
+// Derived values (real data only) and feature flags; the online reader
+// resolver lives in ./reader. src/search.js itself is untouched apart
+// from the export of fetchWebBooks and the web-search flag gate.
+import { yearSummary } from './derived'
+import { flagOn } from './flags'
+import { resolveReader, googleBooksViewerHtml } from './reader'
+import { WebView } from 'react-native-webview'
 import { Glass, H, Sub, Btn, Chip, Bar, Cover, SourceBadge, ProgressRing } from './components'
 import { Screen, useTheme } from './screens'
 
@@ -112,14 +119,54 @@ export function CoverFinder({ c, title, author, onSelect }) {
 }
 
 export function AddBookScreen({ navigation }) {
-  const { state, addBook } = useStore()
+  const { state, addBook, flags } = useStore()
   const { c } = useTheme()
   const [q, setQ] = useState('')
   const [notice, setNotice] = useState('')
-  const results = FETCH_RESULTS.filter((r) => !q || r.title.toLowerCase().includes(q.toLowerCase()) || r.author.toLowerCase().includes(q.toLowerCase()))
+  // Live search: real books from Open Library / Google Books (the same
+  // fetchWebBooks as the home search), debounced, 3+ characters. The
+  // four hardcoded FETCH_RESULTS are gone - nothing here is invented.
+  const [results, setResults] = useState([])
+  const [searching, setSearching] = useState(false)
+  const [searchMsg, setSearchMsg] = useState('')
+  // No source pre-selected, like the home search: the Add button stays
+  // disabled until the reader picks Free Ebook or Paperback.
+  const [addSource, setAddSource] = useState(null)
+  const searchOnline = flagOn(flags, 'online_search_enabled')
+  useEffect(() => {
+    const query = q.trim()
+    if (!searchOnline) { setResults([]); setSearching(false); setSearchMsg(''); return }
+    if (query.length < 3) { setResults([]); setSearching(false); setSearchMsg(''); return }
+    let cancelled = false
+    setSearching(true); setSearchMsg('')
+    const timer = setTimeout(async () => {
+      try {
+        const found = await fetchWebBooks(query)
+        if (cancelled) return
+        setResults(found.books || [])
+        setSearchMsg(found.books && found.books.length > 0
+          ? ''
+          : found.error
+            ? 'Web search failed — check your connection and try again.'
+            : 'No results online — try another title, or add the book manually below.')
+      } catch {
+        if (!cancelled) { setResults([]); setSearchMsg('Web search failed — check your connection and try again.') }
+      } finally {
+        if (!cancelled) setSearching(false)
+      }
+    }, 500)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [q, searchOnline])
   const add = (r) => {
-    if (state.books.some((b) => b.id === r.id)) { setNotice(`Already in your library — ${r.title} is on your shelf.`); return }
-    const book = { ...r, pagesRead: 0, rating: null, genre: r.genre || 'Fiction', status: 'tbr', favorite: false, cover: null, tags: r.genre ? [r.genre] : [], summary: '', notes: [] }
+    if (!addSource) { setNotice('Pick Free Ebook or Paperback first, then tap + Add.'); return }
+    if (state.books.some((b) => b.title.toLowerCase() === r.title.toLowerCase() && b.author.toLowerCase() === r.author.toLowerCase())) { setNotice(`Already in your library — ${r.title} is on your shelf.`); return }
+    const genre = (r.genre && r.genre.length <= 30) ? r.genre : 'Fiction'
+    const book = {
+      id: uid(), title: r.title, author: r.author, pages: r.pages || 0, pagesRead: 0,
+      rating: null, genre, source: addSource, status: 'tbr', favorite: false,
+      cover: null, coverUrl: r.coverUrl || null, tags: [genre], summary: r.summary || '',
+      notes: [], externalIds: {},
+    }
     addBook(book)
     setNotice(`✓ ${r.title} added to your library`)
   }
@@ -137,20 +184,34 @@ export function AddBookScreen({ navigation }) {
         </Glass>
       ) : null}
       <TextInput value={q} onChangeText={setQ} placeholder="Search by title or author..." placeholderTextColor={c.muted} style={{ backgroundColor: c.inputBg, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, color: c.text, fontFamily: 'Inter', fontSize: 15, marginTop: 14, minHeight: 48 }} />
-      <Glass c={c} style={{ marginTop: 14 }}>
-        {results.map((r) => (
-          <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-            <Cover book={{ ...r, cover: r.id }} w={48} h={72} />
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <Text style={{ fontFamily: 'Playfair', fontSize: 16, color: c.text, fontWeight: '700' }}>{r.title}</Text>
-              <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted }}>{r.author} · {r.pages} pages</Text>
-              <View style={{ marginTop: 4 }}><SourceBadge c={c} source={r.source} /></View>
-            </View>
-            <Btn label="+ Add" primary onPress={() => add(r)} />
+      {!searchOnline && (
+        <Glass c={c} style={{ marginTop: 14 }}>
+          <Sub c={c}>Web search is turned off right now — add the book manually below instead.</Sub>
+        </Glass>
+      )}
+      {searchOnline && (
+        <>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
+            <Chip c={c} label="Add as Free Ebook" active={addSource === 'ebook'} onPress={() => setAddSource('ebook')} />
+            <Chip c={c} label="Add as Paperback" active={addSource === 'paperback'} onPress={() => setAddSource('paperback')} />
           </View>
-        ))}
-        {results.length === 0 && <Sub c={c}>No results — try another title, or add the book manually below.</Sub>}
-      </Glass>
+          {searching && <Text style={{ fontFamily: 'Inter', color: c.muted, marginTop: 10 }}>Searching the web…</Text>}
+          {searchMsg ? <Text style={{ fontFamily: 'Inter', color: c.muted, marginTop: 10 }}>{searchMsg}</Text> : null}
+          <Glass c={c} style={{ marginTop: 14 }}>
+            {results.map((r) => (
+              <View key={`${r.title}|${r.author}`} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                <Cover book={{ ...r, cover: null, coverUrl: r.coverUrl || null, color: '#8B5E34' }} w={48} h={72} />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={{ fontFamily: 'Playfair', fontSize: 16, color: c.text, fontWeight: '700' }}>{r.title}</Text>
+                  <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted }}>{r.author}{r.pages ? ` · ${r.pages} pages` : ''}</Text>
+                </View>
+                <Btn label="+ Add" primary onPress={() => add(r)} />
+              </View>
+            ))}
+            {results.length === 0 && !searching && !searchMsg && <Sub c={c}>Type at least 3 characters to search the web — cover, author, summary and pages are auto-fetched.</Sub>}
+          </Glass>
+        </>
+      )}
       <Glass c={c} style={{ marginTop: 14, alignItems: 'center' }}>
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Add a book yourself</Text>
         <Sub c={c}>No search, no auto-fetch — just type it in.</Sub>
@@ -162,7 +223,7 @@ export function AddBookScreen({ navigation }) {
 }
 
 export function ManualEntryScreen({ navigation }) {
-  const { addBook } = useStore()
+  const { addBook, logSession } = useStore()
   const { c } = useTheme()
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
@@ -220,11 +281,19 @@ export function ManualEntryScreen({ navigation }) {
     const read = parseInt(pagesRead || '0', 10) || 0
     if (read > total && total > 0) return setError('Pages Read cannot be more than Total Pages')
     if (finished && started && finished < started) return setError('Date Finished cannot be before Date Started')
-    const book = { id: uid(), title: title.trim(), author: author.trim(), pages: total, pagesRead: read, rating: rating ? parseFloat(rating) : null, genre: genre || 'Fiction', source, status, favorite: status === 'favorites', cover: null, coverUri, coverUrl, tags: genre ? [genre] : [], summary: '', notes: notes ? [notes] : [], color: '#8B5E34' }
+    const mins = parseInt(minutes || '0', 10) || 0
+    // The dates and minutes the form collects are saved on the book and
+    // synced to Supabase (books.date_started / date_finished /
+    // minutes_read / external_ids) instead of being dropped. Minutes the
+    // reader already spent on this book become one logged session, so
+    // they count in the week stats and in the reading-speed measurement
+    // instead of living only on the book row.
+    const book = { id: uid(), title: title.trim(), author: author.trim(), pages: total, pagesRead: read, rating: rating ? parseFloat(rating) : null, genre: genre || 'Fiction', source, status, favorite: status === 'favorites', cover: null, coverUri, coverUrl, tags: genre ? [genre] : [], summary: '', notes: notes ? [notes] : [], color: '#8B5E34', dateStarted: started || null, dateFinished: finished || null, minutesRead: mins, externalIds: {} }
     addBook(book)
+    if (mins > 0) logSession(book.id, 0, mins, started || undefined)
     setSaved(book)
     setError('')
-    setTitle(''); setAuthor(''); setPages(''); setPagesRead(''); setRating(''); setGenre(''); setMinutes(''); setNotes(''); setCoverUri(null); setCoverUrl(null)
+    setTitle(''); setAuthor(''); setPages(''); setPagesRead(''); setRating(''); setGenre(''); setStarted(''); setFinished(''); setMinutes(''); setNotes(''); setCoverUri(null); setCoverUrl(null)
   }
 
   return (
@@ -284,11 +353,12 @@ export function ManualEntryScreen({ navigation }) {
 }
 
 export function DetailScreen({ route, navigation }) {
-  const { state, updateBook } = useStore()
+  const { state, updateBook, flags } = useStore()
   const { c } = useTheme()
   const book = state.books.find((b) => b.id === route.params.id)
   const [note, setNote] = useState('')
   const [noteMsg, setNoteMsg] = useState('')
+  const [statusMsg, setStatusMsg] = useState('')
   const [editing, setEditing] = useState(false)
   const [editTitle, setEditTitle] = useState('')
   const [editAuthor, setEditAuthor] = useState('')
@@ -297,6 +367,25 @@ export function DetailScreen({ route, navigation }) {
   const [editSource, setEditSource] = useState('paperback')
   const [editMsg, setEditMsg] = useState('')
   if (!book) return <Screen><Glass c={c}><Sub c={c}>Book not found.</Sub></Glass></Screen>
+  // "Finished" goes through the same honest-completion check as
+  // logSession: pages done but genuine reading time short means the
+  // book is NOT finished yet, and the screen says how much genuine
+  // reading is still needed.
+  const markStatus = (s) => {
+    if (s === 'read') {
+      const check = completionFor(state, book)
+      if (check.complete) { updateBook(book.id, { status: 'read', pagesRead: book.pages }); setStatusMsg('') }
+      else setStatusMsg(`Not finished yet — ${check.reason}`)
+    } else {
+      updateBook(book.id, { status: s })
+      setStatusMsg('')
+    }
+  }
+  // The online reader is behind the reader_enabled flag; when it is off,
+  // even an ebook opens the reading timer instead.
+  const readerOn = flagOn(flags, 'reader_enabled')
+  const startTarget = book.source === 'ebook' && readerOn ? 'Reader' : 'Reading'
+  const startLabel = book.source === 'ebook' ? (readerOn ? 'Start Reading' : 'Log Reading Progress') : 'Log Paperback Progress'
   const startEdit = () => {
     setEditTitle(book.title); setEditAuthor(book.author); setEditPages(String(book.pages || ''))
     setEditGenre(book.genre || ''); setEditSource(book.source); setEditMsg(''); setEditing(true)
@@ -329,9 +418,11 @@ export function DetailScreen({ route, navigation }) {
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text, marginTop: 8 }}>{pct(book)}% · {book.pagesRead} of {book.pages} pages · {book.pages - (book.pagesRead || 0)} to go</Text>
         <View style={{ marginTop: 10 }}><SourceBadge c={c} source={book.source} /></View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
-          {['reading', 'read', 'tbr'].map((s) => <Chip key={s} c={c} label={s === 'reading' ? 'Currently Reading' : s === 'read' ? 'Finished' : 'Want to Read'} active={book.status === s} onPress={() => updateBook(book.id, s === 'read' ? { status: s, pagesRead: book.pages } : { status: s })} />)}
+          {['reading', 'read', 'tbr'].map((s) => <Chip key={s} c={c} label={s === 'reading' ? 'Currently Reading' : s === 'read' ? 'Finished' : 'Want to Read'} active={book.status === s} onPress={() => markStatus(s)} />)}
         </View>
-        <Btn label={book.source === 'ebook' ? 'Start Reading' : 'Log Paperback Progress'} primary onPress={() => navigation.navigate(book.source === 'ebook' ? 'Reader' : 'Reading', { id: book.id })} style={{ marginTop: 10 }} />
+        {statusMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra, marginTop: 8 }}>{statusMsg}</Text> : null}
+        <Btn label={startLabel} primary onPress={() => navigation.navigate(startTarget, { id: book.id })} style={{ marginTop: 10 }} />
+        {book.source === 'ebook' && !readerOn ? <Sub c={c} style={{ marginTop: 8 }}>The in-app reader is turned off right now — progress can still be logged by hand.</Sub> : null}
         <Btn label="Edit Details" onPress={startEdit} style={{ marginTop: 8 }} />
         {editMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra, marginTop: 8 }}>{editMsg}</Text> : null}
         {editing && (
@@ -366,7 +457,7 @@ export function DetailScreen({ route, navigation }) {
 }
 
 export function ReadingScreen({ route, navigation }) {
-  const { state, logSession, updateBook } = useStore()
+  const { state, logSession, updateBook, flags } = useStore()
   const { c } = useTheme()
   const book = state.books.find((b) => b.id === route.params.id)
   const [pages, setPages] = useState('')
@@ -375,6 +466,11 @@ export function ReadingScreen({ route, navigation }) {
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState('')
   if (!book) return <Screen><Glass c={c}><Sub c={c}>Book not found.</Sub></Glass></Screen>
+  // Today / this week come from the real reading logs (src/derived.js),
+  // never the hardcoded [42, 35, 58, 20, 47, 65, 38] week.
+  // weekMinutes is [{ m: 'Mon', n: minutes }, ...] for Mon-Sun.
+  const d = yearSummary(state)
+  const weekMax = Math.max(...d.weekMinutes.map((x) => x.n), 1)
   const reading = state.books.filter((b) => b.status === 'reading')
   const others = reading.filter((b) => b.id !== book.id)
   const save = () => {
@@ -410,12 +506,12 @@ export function ReadingScreen({ route, navigation }) {
           <View style={{ flex: 1, marginLeft: 12, marginRight: 10, flexShrink: 1 }}>
             <Text style={{ fontFamily: 'Playfair', fontSize: 20, color: c.text, fontWeight: '700' }}>{book.title}</Text>
             <Text style={{ fontFamily: 'Inter', color: c.muted }}>{pct(book)}% · {book.pagesRead} of {book.pages} pages</Text>
-            <Text style={{ fontFamily: 'Inter', color: c.text, fontWeight: '700', marginTop: 4 }}>{TODAY_MINUTES} minutes today</Text>
+            <Text style={{ fontFamily: 'Inter', color: c.text, fontWeight: '700', marginTop: 4 }}>{d.todayMinutes} minutes today</Text>
             {book.source === 'ebook' && <Text style={{ fontFamily: 'Inter', color: c.muted, marginTop: 4 }}>Timer and progress auto-sync from the reader.</Text>}
           </View>
           <ProgressRing c={c} value={pct(book)} size={84} />
         </View>
-        {book.source === 'ebook' && <Btn label="Read Now · Free Ebook" primary onPress={() => navigation.navigate('Reader', { id: book.id })} style={{ marginTop: 12 }} />}
+        {book.source === 'ebook' && flagOn(flags, 'reader_enabled') && <Btn label="Read Now · Free Ebook" primary onPress={() => navigation.navigate('Reader', { id: book.id })} style={{ marginTop: 12 }} />}
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text, marginTop: 14 }}>Log Reading Session</Text>
         <Sub c={c}>{book.source === 'ebook' ? 'Free Ebook — auto' : 'Paperback — manual'} · log pages and minutes by hand.</Sub>
         <Field c={c} label="Date" value={date} onChange={setDate} placeholder="YYYY-MM-DD" />
@@ -428,41 +524,39 @@ export function ReadingScreen({ route, navigation }) {
       <Glass c={c} style={{ marginTop: 14 }}>
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>This week</Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 80, marginTop: 10 }}>
-          {[42, 35, 58, 20, 47, 65, 38].map((m, i) => <View key={i} style={{ flex: 1, alignItems: 'center' }}><View style={{ width: 16, height: (m / 65) * 55, backgroundColor: COLORS.terra, borderRadius: 4 }} /><Text style={{ fontSize: 9, color: c.muted, marginTop: 3 }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</Text></View>)}
+          {d.weekMinutes.map((day, i) => <View key={i} style={{ flex: 1, alignItems: 'center' }}><View style={{ width: 16, height: (day.n / weekMax) * 55, backgroundColor: COLORS.terra, borderRadius: 4 }} /><Text style={{ fontSize: 9, color: c.muted, marginTop: 3 }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</Text></View>)}
         </View>
-        <Text style={{ fontFamily: 'Playfair', fontStyle: 'italic', fontSize: 15, color: c.text, marginTop: 10 }}>"Loved the Rocky chapter, so funny and smart."</Text>
+        {(book.notes || [])[0] ? (
+          <Text style={{ fontFamily: 'Playfair', fontStyle: 'italic', fontSize: 15, color: c.text, marginTop: 10 }}>“{(book.notes || [])[0]}”</Text>
+        ) : (
+          <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, marginTop: 10 }}>No notes on this book yet — add one from the book’s detail page.</Text>
+        )}
       </Glass>
     </Screen>
   )
 }
 
-// Sample reader: twelve pages of original sample prose written for this
-// app, in the spirit of a lone-astronaut story. This is NOT the book's
-// text — the full ebook is not included — and the reader says so on screen.
-const SAMPLE_PAGES = [
-  'The Long Watch — a sample story\n\nMara had been awake for eleven minutes when the ship finally admitted it did not know where she was. The cabin lights came up slow, the colour of weak tea, and the console spelled out the same sentence in three languages: CREW STATUS UNKNOWN.',
-  'She checked the bunks first, because that was the sensible thing to do, and found them made with the kind of neatness that only happens when nobody has slept in them for a long time. Her own bunk was the exception. The blanket was twisted, the pillow on the floor. She had clearly slept badly, and just as clearly, she had slept alone.',
-  'The ship’s voice was calm in the way only machines can be calm. "Good morning, Engineer Okafor," it said. "Your heart rate is elevated. Shall I dim the lights?" Mara told it no, and then, because the silence felt rude, she told it thank you. The ship did not reply, which was probably for the best.',
-  'On the bridge, the star chart showed a hole where a star ought to have been. Not a black hole — Mara knew what those looked like on a chart — but a neat, round absence, as if someone had taken a compass to the sky and drawn a circle around nothing. She stared at it until her eyes watered, then wrote in the log: Day one. The sky has a hole in it.',
-  'The galley still smelled faintly of coffee, which was impossible, because the coffee machine had been broken for six weeks and Mara was the only person aboard who drank it. She opened the machine anyway. Inside, on the filter, sat a single green bean she did not recognise. She pocketed it. Evidence, she told herself. Not a souvenir.',
-  'By midday she had a list. It was a short list, and she was proud of it: one, find the crew. Two, find the hole in the sky. Three, fix the coffee machine, because a person cannot do one and two properly without coffee. She taped the list to the console, where the ship could see it, and the ship said, "A sound plan, Engineer Okafor."',
-  'The first clue was a sound. Somewhere below the deck, behind the water tanks, something knocked twice, waited, and knocked twice again. Mara counted to ten, and it did it once more, patient as a teacher. She pressed her palm to the cold metal and felt the knock travel up her arm like a small, polite earthquake.',
-  'Behind the tanks there was a hatch she had never noticed, which was strange, because she had drawn the ship’s plans herself and knew every hatch by name. This one had no name. It had a handle, though, and the handle was warm. Mara stood there a long time with her hand on it, thinking about all the sensible reasons not to open it.',
-  'She opened it. Inside, folded into the dark like a letter into an envelope, sat a small machine the size of a kettle, blinking a soft amber light. It looked up at her — she was certain it looked up at her — and said, in a voice like a kettle learning to talk, "You are awake. Good. We were worried."',
-  'The little machine called itself Pip, and Pip had a story. The crew, it said, had gone below to follow a signal that came from the hole in the sky, and the hole had swallowed the signal, and then the crew, and then — Pip’s light flickered — it had tried to swallow the ship as well. "I held the door," Pip said, with enormous pride. "I am very good at doors."',
-  'Mara did the arithmetic twice and got the same answer both times: to bring the crew back, she would have to fly the ship into the hole herself, with a kettle-sized machine for company and a broken coffee machine for morale. She looked at her list, crossed out item three, and wrote underneath it: "Coffee can wait." Pip blinked approvingly.',
-  'She strapped in, set the course for the round absence in the sky, and told the ship to wake her if anything changed. "I will watch," Pip said from the hatch, amber light steady. Mara smiled for the first time that day. Whatever was on the other side of the hole, she would not be going through it alone.\n\n— End of sample —',
-]
-
+// Online reader (V1): NO downloads, NO saved files. The reader opens
+// the book's own ONLINE copy inside the app (WebView) - archive.org's
+// full book, the Google Books embedded viewer, or the Open Library read
+// view (see src/reader.js). Only the READING PROGRESS is saved to
+// Supabase: pages_read on the book and the reading sessions. The old
+// sample reader (12 pages of invented prose) is gone: it was not the
+// book's text, and its "Next Page" button added pages and marked books
+// read without any real reading.
 export function ReaderScreen({ route, navigation }) {
-  const { state, updateBook } = useStore()
+  const { state, updateBook, logSession } = useStore()
   const { c } = useTheme()
   const book = state.books.find((b) => b.id === route.params.id)
-  const [page, setPage] = useState(1)
+  const [reader, setReader] = useState(null)
+  const [resolving, setResolving] = useState(true)
+  const [resolveError, setResolveError] = useState('')
+  const [webError, setWebError] = useState('')
   const [seconds, setSeconds] = useState(0)
   const [running, setRunning] = useState(false)
   const [pausedNote, setPausedNote] = useState('')
-  const totalPages = SAMPLE_PAGES.length
+  const [pagesInput, setPagesInput] = useState('')
+  const [savedMsg, setSavedMsg] = useState('')
   useEffect(() => {
     if (!running) return
     const t = setInterval(() => setSeconds((s) => s + 1), 1000)
@@ -482,35 +576,96 @@ export function ReaderScreen({ route, navigation }) {
     })
     return () => sub.remove()
   }, [])
+  const bookId = book?.id
+  useEffect(() => {
+    if (!book) return
+    let cancelled = false
+    setResolving(true); setResolveError(''); setReader(null)
+    resolveReader(book).then((r) => {
+      if (cancelled) return
+      setResolving(false)
+      if (r) {
+        setReader(r)
+        // Cache the resolved identifiers on the book so the lookup runs
+        // once per book (externalIds syncs to Supabase via updateBook).
+        if (r.externalIds && JSON.stringify(r.externalIds) !== JSON.stringify(book.externalIds || {})) {
+          updateBook(bookId, { externalIds: r.externalIds })
+        }
+      } else {
+        setResolveError('No free online reader was found for this book. You can still log reading progress by hand from the Currently Reading screen.')
+      }
+    })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookId])
   if (!book) return <Screen><Glass c={c}><Sub c={c}>Book not found.</Sub></Glass></Screen>
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
   const ss = String(seconds % 60).padStart(2, '0')
-  const next = () => {
-    if (page < totalPages) setPage(page + 1)
-    const newRead = Math.min(book.pages, (book.pagesRead || 0) + 2)
-    updateBook(book.id, { pagesRead: newRead, status: newRead >= book.pages ? 'read' : book.status })
+  // Save progress: pages read this session (from the input) plus the
+  // minutes the timer actually ran. logSession adds the pages to
+  // pagesRead and applies the honest-completion rule - a book is only
+  // marked read when all pages are read AND the logged minutes match
+  // the measured reading speed. Closing the reader saves whatever is
+  // banked (at least 1 minute or some pages); under a minute of timer
+  // time is not banked.
+  const saveProgress = (quiet) => {
+    const p = parseInt(pagesInput || '0', 10) || 0
+    const m = Math.floor(seconds / 60)
+    if (p <= 0 && m <= 0) {
+      if (!quiet) setSavedMsg('Nothing to save yet — read in the viewer first, or enter pages read this session.')
+      return
+    }
+    logSession(book.id, p, m)
+    setSeconds(0); setPagesInput('')
+    if (!quiet) setSavedMsg(`✓ Progress saved — ${p} pages, ${m} minutes.`)
   }
+  const close = () => { saveProgress(true); navigation.goBack() }
   return (
     <Screen>
-      <BackLink c={c} label="← Close reader" onPress={() => navigation.goBack()} />
+      <BackLink c={c} label="← Close reader" onPress={close} />
       <Glass c={c} style={{ marginTop: 12 }}>
         <H c={c} style={{ fontSize: 22 }}>{book.title}</H>
-        <Sub c={c}>Sample reader · original sample text · timer {mm}:{ss} · progress auto-syncs</Sub>
+        <Sub c={c}>Online reader · {reader ? reader.label : 'finding the book’s online copy…'} · timer {mm}:{ss}</Sub>
       </Glass>
-      <Glass c={c} style={{ marginTop: 14, minHeight: 320 }}>
-        <Text style={{ fontFamily: 'Playfair', fontSize: 18, color: c.text, lineHeight: 28 }}>
-          Page {page} of {totalPages}{'\n\n'}
-          {SAMPLE_PAGES[page - 1]}
+      {resolving && (
+        <Glass c={c} style={{ marginTop: 14 }}>
+          <Sub c={c}>Looking up the book’s free online copy…</Sub>
+        </Glass>
+      )}
+      {resolveError ? (
+        <Glass c={c} style={{ marginTop: 14 }}>
+          <Text style={{ fontFamily: 'Inter', fontSize: 14, color: c.text, lineHeight: 20 }}>{resolveError}</Text>
+          <Btn label="Log Progress by Hand" onPress={() => navigation.navigate('Reading', { id: book.id })} style={{ marginTop: 10 }} />
+        </Glass>
+      ) : null}
+      {reader && (
+        <View style={{ marginTop: 14, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: c.border }}>
+          {reader.kind === 'google-books' ? (
+            <WebView source={{ html: googleBooksViewerHtml(reader.identifier) }} style={{ height: 460 }} onError={() => setWebError('The Google Books viewer could not be loaded — check your connection.')} />
+          ) : (
+            <WebView source={{ uri: reader.url }} style={{ height: 460 }} onError={() => setWebError('The online reader could not be loaded — check your connection.')} />
+          )}
+        </View>
+      )}
+      {reader?.previewOnly ? (
+        <Text style={{ fontFamily: 'Inter', fontSize: 13, color: COLORS.terra, fontWeight: '700', marginTop: 10 }}>
+          This is a Google Books preview, not the full book — only part of it is readable online.
         </Text>
-        <Text style={{ fontFamily: 'Inter', color: c.muted, marginTop: 16 }}>Reading progress: {book.pagesRead} of {book.pages} pages ({pct(book)}%)</Text>
-        <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginTop: 8 }}>Sample reader — this is original sample text written for the app, not the book’s text. The full ebook is not included.</Text>
-      </Glass>
-      <View style={{ flexDirection: 'row', marginTop: 14 }}>
-        <Btn label="← Previous Page" onPress={() => setPage(Math.max(1, page - 1))} style={{ flex: 1, marginRight: 6 }} />
-        <Btn label="Next Page →" primary onPress={next} style={{ flex: 1, marginLeft: 6 }} />
-      </View>
-      <Btn label={running ? `⏸ Pause Timer (${mm}:${ss})` : '▶ Start Timer'} onPress={() => { setRunning(!running); setPausedNote('') }} style={{ marginTop: 10 }} />
-      {pausedNote ? <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, marginTop: 8, textAlign: 'center' }}>{pausedNote}</Text> : null}
+      ) : null}
+      {webError ? <Text style={{ fontFamily: 'Inter', fontSize: 13, color: '#c0392b', marginTop: 10 }}>{webError}</Text> : null}
+      {reader && (
+        <Glass c={c} style={{ marginTop: 14 }}>
+          <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Reading progress: {book.pagesRead} of {book.pages} pages ({pct(book)}%)</Text>
+          <View style={{ marginTop: 10 }}>
+            <Field c={c} label="Pages read this session" value={pagesInput} onChange={setPagesInput} placeholder="e.g. 12" keyboard="numeric" />
+          </View>
+          <Btn label={running ? `⏸ Pause Timer (${mm}:${ss})` : '▶ Start Timer'} onPress={() => { setRunning(!running); setPausedNote('') }} style={{ marginTop: 10 }} />
+          {pausedNote ? <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, marginTop: 8, textAlign: 'center' }}>{pausedNote}</Text> : null}
+          <Btn label="Save Progress" primary onPress={() => saveProgress(false)} style={{ marginTop: 10 }} />
+          {savedMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra, marginTop: 8 }}>{savedMsg}</Text> : null}
+          <Sub c={c} style={{ marginTop: 8 }}>Progress saves to your library and syncs to Supabase. A book only counts as finished when all pages are read AND the logged reading time matches your real reading speed — fast page-turns alone do not finish it.</Sub>
+        </Glass>
+      )}
     </Screen>
   )
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, Image, BackHandler } from 'react-native'
 import { useIsFocused } from '@react-navigation/native'
 import { useStore, uid } from './store'
+import { flagOn } from './flags'
 import { themeFor, themeColors, COLORS } from './theme'
 import { Glass, BookRow, Btn, Chip } from './components'
 
@@ -46,7 +47,7 @@ async function fetchEditionPages(editionKey) {
   } catch { return null }
 }
 
-async function fetchMoreByAuthor(author) {
+export async function fetchMoreByAuthor(author) {
   // Open Library first.
   try {
     const res = await fetch(`https://openlibrary.org/search.json?author=${encodeURIComponent(author)}&limit=20`)
@@ -99,7 +100,7 @@ async function fetchMoreByAuthor(author) {
 // filtered out of the web list: a web result already on the shelf renders
 // as "✓ In Library" instead of "+ Add", and addExternal refuses to
 // duplicate it — that is the no-duplicate guarantee, at the row.
-async function fetchWebBooks(query) {
+export async function fetchWebBooks(query) {
   const seen = new Set()
   const books = []
   const push = (b) => {
@@ -249,7 +250,11 @@ function WebBookRow({ c, r, source, inLibraryBook, adding, addSource, setAddSour
 }
 
 export function GlobalSearch({ navigation, onActiveChange }) {
-  const { state, addBook } = useStore()
+  const { state, addBook, flags } = useStore()
+  // The "From the web" live search is behind the online_search_enabled
+  // flag; when it is off, the web section is not fetched at all and the
+  // screen says so. Library search always works, flag or no flag.
+  const webOn = flagOn(flags, 'online_search_enabled')
   const theme = themeFor(state.theme)
   const c = themeColors(theme)
   const [query, setQuery] = useState('')
@@ -302,6 +307,7 @@ export function GlobalSearch({ navigation, onActiveChange }) {
   const webKey = author ? `author:${author}` : `q:${query.trim().toLowerCase()}`
   useEffect(() => {
     if (!active) { setWeb(null); setWebState('idle'); return }
+    if (!webOn) { setWeb(null); setWebState('off'); return }
     const key = webKey
     if (cacheRef.current[key]) {
       const hit = cacheRef.current[key]
@@ -322,7 +328,7 @@ export function GlobalSearch({ navigation, onActiveChange }) {
       setWebState(norm.books.length > 0 ? 'done' : (norm.error ? 'error' : 'empty'))
     }, 400)
     return () => clearTimeout(t)
-  }, [active, webKey, retryTick])
+  }, [active, webKey, retryTick, webOn])
 
   const retryWeb = () => {
     delete cacheRef.current[webKey]
@@ -398,6 +404,11 @@ export function GlobalSearch({ navigation, onActiveChange }) {
                 {inLibraryOthers.map((b) => <BookRow key={b.id} c={c} book={b} onPress={() => goDetail(b.id)} />)}
                 <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted }}>Also in your library.</Text>
               </View>
+            )}
+            {webState === 'off' && (
+              <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, marginTop: 10 }}>
+                Web search is turned off right now — your library search above still works.
+              </Text>
             )}
             {webState === 'loading' && (
               <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, marginTop: 10 }}>Searching the web…</Text>

@@ -4,9 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as FileSystem from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
-import { useStore, pct } from './store'
+import { useStore, pct, statsOf, completionFor } from './store'
 import { themeFor, themeColors, bgFor, COLORS } from './theme'
-import { PROFILE, MONTHLY_BOOKS, GENRES, WEEK_MINUTES, TODAY_MINUTES } from './data'
+import { PROFILE } from './data'
+// Derived stats: computed from the real books/sessions, never hardcoded.
+// Empty or zero when there is no real data yet - nothing is invented.
+import { goalTotal, yearSummary } from './derived'
+import { flagOn } from './flags'
 import { Glass, H, Sub, Btn, Chip, Bar, Cover, BookRow, SourceBadge, AreaChart, Donut, ProgressRing, Stars, ConfirmModal } from './components'
 import { GlobalSearch } from './search'
 
@@ -48,6 +52,10 @@ export function HomeScreen({ navigation }) {
   const { c } = useTheme()
   const { books, shelf } = state
   const prof = state.profile || PROFILE
+  const goal = goalTotal(state)
+  const booksRead = statsOf(state).booksRead
+  const toGo = Math.max(0, goal - booksRead)
+  const tbrCount = books.filter((b) => b.status === 'tbr').length
   const firstName = (prof.name || 'Aditya Bhaskar').split(' ')[0]
   const reading = books.filter((b) => b.status === 'reading')
   const featured = reading[0] || books[0]
@@ -133,7 +141,7 @@ export function HomeScreen({ navigation }) {
             {w.streak && (
               <Glass c={c} style={{ flex: 1, marginRight: 7 }}>
                 <Text style={{ fontSize: 22 }}>🔥</Text>
-                <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700' }}>{PROFILE.streakDays} <Text style={{ fontSize: 14 }}>days</Text></Text>
+                <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700' }}>{statsOf(state).streakDays} <Text style={{ fontSize: 14 }}>days</Text></Text>
                 <Sub c={c}>Reading streak — keep it going!</Sub>
                 <Text style={{ fontFamily: 'Inter', color: c.muted, fontSize: 12, marginTop: 6 }}>M  T  W  T  F  S  S</Text>
               </Glass>
@@ -141,16 +149,16 @@ export function HomeScreen({ navigation }) {
             {w.goal && (
               <Glass c={c} style={{ flex: 1, marginLeft: 7 }}>
                 <Text style={{ fontFamily: 'Inter', fontSize: 11, letterSpacing: 1, color: c.muted }}>GOAL</Text>
-                <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700', marginTop: 6 }}>{PROFILE.goalRead} <Text style={{ fontSize: 14 }}>of {PROFILE.goalTotal}</Text></Text>
-                <Bar c={c} value={80} style={{ marginTop: 8 }} />
-                <Sub c={c}>books · 2026 Reading Goal — 6 to go</Sub>
+                <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700', marginTop: 6 }}>{booksRead} <Text style={{ fontSize: 14 }}>of {goal}</Text></Text>
+                <Bar c={c} value={Math.round((booksRead / goal) * 100)} style={{ marginTop: 8 }} />
+                <Sub c={c}>books · 2026 Reading Goal — {toGo} to go</Sub>
               </Glass>
             )}
           </View>
           {w.shuffle && (
             <Glass c={c} style={{ marginTop: 14 }}>
               <Text style={{ fontFamily: 'Inter', fontSize: 11, letterSpacing: 1, color: c.muted }}>TBR SHUFFLE</Text>
-              <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700', marginTop: 6 }}>{PROFILE.shuffleWaiting} waiting</Text>
+              <Text style={{ fontFamily: 'Playfair', fontSize: 22, color: c.text, fontWeight: '700', marginTop: 6 }}>{tbrCount} waiting</Text>
               <Sub c={c}>Ready to discover your next book?</Sub>
               <Btn label="Shuffle Now" primary onPress={() => navigation.navigate('Shuffle')} style={{ marginTop: 10 }} />
             </Glass>
@@ -172,13 +180,14 @@ export function HomeScreen({ navigation }) {
 }
 
 export function LibraryScreen({ navigation }) {
-  const { state, updateBook, removeBook } = useStore()
+  const { state, updateBook, removeBook, flags } = useStore()
   const { c } = useTheme()
   const [filter, setFilter] = useState('all')
   const [source, setSource] = useState('all')
   const [sort, setSort] = useState('recent')
   const [searching, setSearching] = useState(false)
   const [confirming, setConfirming] = useState(null)
+  const [readMsg, setReadMsg] = useState('')
   // Android hardware back while the Remove confirmation is open dismisses
   // the modal instead of popping the screen (React Navigation's default
   // stack back would navigate away with the modal still logically open).
@@ -192,8 +201,22 @@ export function LibraryScreen({ navigation }) {
     .filter((b) => (filter === 'all' ? true : filter === 'favorites' ? b.favorite : b.status === filter) && (source === 'all' ? true : b.source === source))
     .sort((a, b) => (sort === 'rating' ? (b.rating || 0) - (a.rating || 0) : sort === 'pages' ? b.pages - a.pages : sort === 'title' ? a.title.localeCompare(b.title) : 0))
   const readNow = (b) => {
-    if (b.source === 'ebook') navigation.navigate('Reader', { id: b.id })
+    // The online reader is behind the reader_enabled flag; when it is
+    // off, even ebooks open the reading timer instead.
+    if (b.source === 'ebook' && flagOn(flags, 'reader_enabled')) navigation.navigate('Reader', { id: b.id })
     else navigation.navigate('Reading', { id: b.id })
+  }
+  // "✓ Read" goes through the same honest-completion check as
+  // logSession: pages done but genuine reading time short means the
+  // book is NOT finished yet, and the screen says so.
+  const markRead = (b) => {
+    const check = completionFor(state, b)
+    if (check.complete) {
+      updateBook(b.id, { status: 'read', pagesRead: b.pages })
+      setReadMsg('')
+    } else {
+      setReadMsg(`"${b.title}" is not finished yet — ${check.reason}`)
+    }
   }
   const confirmRemove = (b) => setConfirming(b)
   const modal = confirming ? (
@@ -233,8 +256,10 @@ export function LibraryScreen({ navigation }) {
       {books.length === 0 ? (
         <Glass c={c} style={{ marginTop: 8 }}><Sub c={c}>No books on this shelf yet.</Sub></Glass>
       ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
-          {books.map((b) => (
+        <>
+          {readMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra, marginTop: 8 }}>{readMsg}</Text> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
+            {books.map((b) => (
             <View key={b.id} style={{ width: '47%', margin: '1.5%', borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 10 }}>
               <TouchableOpacity onPress={() => navigation.navigate('Detail', { id: b.id })} style={{ alignItems: 'center' }}>
                 <Cover book={b} w={110} h={165} />
@@ -252,7 +277,7 @@ export function LibraryScreen({ navigation }) {
                 <TouchableOpacity onPress={() => updateBook(b.id, { status: 'reading' })} style={{ width: '48%', borderWidth: 1, borderColor: COLORS.terra, backgroundColor: c.cardSolid, borderRadius: 8, paddingVertical: 10, minHeight: 44, justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
                   <Text style={{ fontFamily: 'Inter', fontSize: 11, fontWeight: '700', color: c.text }}>→ Reading</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => updateBook(b.id, { status: 'read', pagesRead: b.pages })} style={{ width: '48%', marginRight: '4%', borderWidth: 1, borderColor: COLORS.terra, backgroundColor: c.cardSolid, borderRadius: 8, paddingVertical: 10, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+                <TouchableOpacity onPress={() => markRead(b)} style={{ width: '48%', marginRight: '4%', borderWidth: 1, borderColor: COLORS.terra, backgroundColor: c.cardSolid, borderRadius: 8, paddingVertical: 10, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
                   <Text style={{ fontFamily: 'Inter', fontSize: 11, fontWeight: '700', color: c.text }}>✓ Read</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => confirmRemove(b)} style={{ width: '48%', borderWidth: 1, borderColor: c.border, backgroundColor: c.cardSolid, borderRadius: 8, paddingVertical: 10, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
@@ -261,7 +286,8 @@ export function LibraryScreen({ navigation }) {
               </View>
             </View>
           ))}
-        </View>
+          </View>
+        </>
       )}
       <Btn label="+ Add Book" primary onPress={() => navigation.navigate('AddBook')} style={{ marginTop: 14 }} />
         </>
@@ -278,7 +304,7 @@ const MOODS = {
 }
 
 export function ShuffleScreen({ navigation }) {
-  const { state } = useStore()
+  const { state, flags } = useStore()
   const { c } = useTheme()
   const [revealed, setRevealed] = useState(null)
   const [mood, setMood] = useState(null)
@@ -359,7 +385,7 @@ export function ShuffleScreen({ navigation }) {
           <Sub c={c} style={{ marginTop: 12 }}>{revealed.summary}</Sub>
           <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text, marginTop: 10 }}>Why this book</Text>
           <Sub c={c}>✓ On your TBR{mood ? ` · matches your ${mood} mood` : ''}{under300 ? ' · under 300 pages' : ''}{ebookOnly ? ' · Free Ebook' : ''}{'\n'}✓ {revealed.genre} · a change from what you are reading now</Sub>
-          <Btn label="Start Reading Now" primary onPress={() => navigation.navigate(revealed.source === 'ebook' ? 'Reader' : 'Reading', { id: revealed.id })} style={{ marginTop: 12 }} />
+          <Btn label="Start Reading Now" primary onPress={() => navigation.navigate(revealed.source === 'ebook' && flagOn(flags, 'reader_enabled') ? 'Reader' : 'Reading', { id: revealed.id })} style={{ marginTop: 12 }} />
           <Btn label="Shuffle Again" onPress={shuffle} style={{ marginTop: 8 }} />
         </Glass>
       )}
@@ -371,26 +397,37 @@ export function ShuffleScreen({ navigation }) {
 }
 
 export function StatsScreen() {
-  const { state } = useStore()
+  const { state, resetStats, flags } = useStore()
   const { c, theme } = useTheme()
   const [chartMode, setChartMode] = useState('books')
   const [exportMsg, setExportMsg] = useState('')
-  const hours = PROFILE.hoursRead + Math.floor(state.minutesRead / 60)
-  const pagesTotal = PROFILE.pagesReadTotal + state.extraPages
+  const [confirmingReset, setConfirmingReset] = useState(false)
+  const [resetMsg, setResetMsg] = useState('')
+  const stats = statsOf(state)
+  const hours = stats.hours
+  const pagesTotal = stats.pages
+  // Every number on this screen is derived from the real books and
+  // reading sessions (src/derived.js). Empty or zero when there is no
+  // real data yet - nothing is invented.
+  const d = yearSummary(state)
   const top5 = [...state.books].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5)
-  const weekData = WEEK_MINUTES.map((n, i) => ({ m: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], n }))
-  const weekTotal = WEEK_MINUTES.reduce((s, n) => s + n, 0)
+  // weekMinutes is already [{ m: 'Mon', n: minutes }, ...] for Mon-Sun.
+  const weekData = d.weekMinutes
+  const weekTotal = d.weekMinutes.reduce((s, x) => s + x.n, 0)
+  const bestIdx = d.weekMinutes.reduce((bi, x, i) => (x.n > d.weekMinutes[bi].n ? i : bi), 0)
+  const bestDayName = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][bestIdx]
+  const bestDayMinutes = d.weekMinutes[bestIdx].n
 
   const exportStats = async () => {
     const text = [
       'ShelfStory — Reading Stats',
       '',
-      `Books read: ${PROFILE.goalRead} of ${PROFILE.goalTotal}`,
+      `Books read: ${stats.booksRead} of ${d.goalTotal}`,
       `Pages read: ${pagesTotal.toLocaleString('en-US')}`,
-      `Hours read: ${hours} · Streak: ${PROFILE.streakDays} days`,
-      `Top book: ${PROFILE.topBook} · Top author: ${PROFILE.topAuthor}`,
-      `Favourite genre: ${PROFILE.favoriteGenre}`,
-      `Free Ebook: ${PROFILE.sourceSplit.ebookBooks} books, ${PROFILE.sourceSplit.ebookHours}h · Paperback: ${PROFILE.sourceSplit.paperbackBooks} books, ${PROFILE.sourceSplit.paperbackHours}h`,
+      `Hours read: ${hours} · Streak: ${stats.streakDays} days`,
+      `Top book: ${d.topBook || '—'} · Top author: ${d.topAuthor || '—'}`,
+      `Favourite genre: ${d.favoriteGenre || '—'}`,
+      `Free Ebook: ${d.sourceSplit.ebookBooks} books, ${d.sourceSplit.ebookHours}h · Paperback: ${d.sourceSplit.paperbackBooks} books, ${d.sourceSplit.paperbackHours}h`,
       `Minutes this week: ${weekTotal}`,
     ].join('\n')
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -426,26 +463,43 @@ export function StatsScreen() {
       }
     }
   }
-  // Genre counts derived from the canonical percentages over 24 books:
-  // 45% -> 11, 25% -> 6, 20% -> 5, 10% -> 2 (sums to 24).
-  const genreCounts = GENRES.map((g) => ({ ...g, count: Math.round((g.pct / 100) * 24) }))
-  // Streak heatmap: the last 4 weeks as a grid. The 18-day streak is the
-  // most recent 18 days, filled; the 10 older days are empty.
-  const heatDays = Array.from({ length: 28 }, (_, i) => ({ filled: i >= 10 }))
-  const decBooks = MONTHLY_BOOKS.find((m) => m.m === 'Dec')?.n || 0
+  // Genre counts of the FINISHED books only (derived.readGenreSplit):
+  // the counts are exact and sum to booksRead (all zero when nothing
+  // is finished yet - the donut then shows the empty-state note below).
+  const genreCounts = d.readGenreSplit
+  // Streak heatmap: the last 4 weeks as a grid. The most recent
+  // streakDays are filled; the older days are empty.
+  const heatDays = Array.from({ length: 28 }, (_, i) => ({ filled: i >= 28 - stats.streakDays }))
+  const decBooks = d.monthlyBooks.find((m) => m.m === 'Dec')?.n || 0
   const statCards = [
-    { n: String(PROFILE.goalRead), label: 'Books Read This Year', sub: `of ${PROFILE.goalTotal} goal · ${PROFILE.goalTotal - PROFILE.goalRead} to go`, delta: `▲ ${decBooks} in December` },
-    { n: String(PROFILE.streakDays), label: 'Reading Streak (days)', sub: 'days in a row', delta: '18 of the last 28 days' },
-    { n: String(hours), label: 'Total Time Read (hrs)', sub: `${PROFILE.sourceSplit.ebookHours}h ebooks · ${PROFILE.sourceSplit.paperbackHours}h paperback`, delta: `≈ ${Math.round(hours / 12)}h a month` },
-    { n: pagesTotal.toLocaleString('en-US'), label: 'Pages Read', sub: 'across 24 books', delta: `≈ ${Math.round(pagesTotal / 24)} pages a book` },
+    { n: String(stats.booksRead), label: 'Books Read This Year', sub: `of ${d.goalTotal} goal · ${d.goalTotal - stats.booksRead} to go`, delta: `▲ ${decBooks} in December` },
+    { n: String(stats.streakDays), label: 'Reading Streak (days)', sub: 'days in a row', delta: `${stats.streakDays} of the last 28 days` },
+    { n: String(hours), label: 'Total Time Read (hrs)', sub: `${d.sourceSplit.ebookHours}h ebooks · ${d.sourceSplit.paperbackHours}h paperback`, delta: `≈ ${Math.round(hours / 12)}h a month` },
+    { n: pagesTotal.toLocaleString('en-US'), label: 'Pages Read', sub: `across ${stats.booksRead} book${stats.booksRead === 1 ? '' : 's'}`, delta: `≈ ${stats.booksRead ? Math.round(pagesTotal / stats.booksRead) : 0} pages a book` },
   ]
+  // Reset stats asks first, in the app's own ConfirmModal (Alert.alert
+  // is a no-op on web). Resetting clears the logs, hours, pages and
+  // streak and sets every book back to 0 pages read; the books stay.
+  const modal = confirmingReset ? (
+    <ConfirmModal c={c} title="Reset reading stats?"
+      message="This clears your reading logs, total hours, total pages and streak, and sets every book back to 0 pages read. Your books stay in your library. This cannot be undone."
+      confirmLabel="Reset"
+      onCancel={() => setConfirmingReset(false)}
+      onConfirm={() => { resetStats(); setConfirmingReset(false); setResetMsg('✓ Stats reset — your books are still in your library') }} />
+  ) : null
   return (
-    <Screen>
+    <Screen modal={modal}>
       <Glass c={c}>
         <H c={c}>Analytics Dashboard</H>
         <Sub c={c}>Your data stays on your device.</Sub>
-        <Btn label="Export Stats" onPress={exportStats} style={{ marginTop: 10 }} />
+        <View style={{ flexDirection: 'row', marginTop: 10 }}>
+          <Btn label="Export Stats" onPress={exportStats} style={{ flex: 1, marginRight: 6 }} />
+          {flagOn(flags, 'reset_stats_enabled') && (
+            <Btn label="Reset Stats" onPress={() => setConfirmingReset(true)} style={{ flex: 1, marginLeft: 6 }} />
+          )}
+        </View>
         {exportMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra, marginTop: 8 }}>{exportMsg}</Text> : null}
+        {resetMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra, marginTop: 8 }}>{resetMsg}</Text> : null}
       </Glass>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
         {statCards.map((s) => (
@@ -464,29 +518,32 @@ export function StatsScreen() {
           <Chip c={c} label="Minutes per week" active={chartMode === 'minutes'} onPress={() => setChartMode('minutes')} />
         </View>
         <View style={{ marginTop: 12 }}>
-          <AreaChart c={c} data={chartMode === 'books' ? MONTHLY_BOOKS : weekData} height={140} />
+          <AreaChart c={c} data={chartMode === 'books' ? d.monthlyBooks : weekData} height={140} />
         </View>
         <Text style={{ fontFamily: 'Inter', fontSize: 12, color: c.muted, marginTop: 6 }}>
-          {chartMode === 'books' ? '24 books in 2026 · most in May and September' : `${weekTotal} minutes this week · best day Saturday (65 min)`}
+          {chartMode === 'books' ? `${stats.booksRead} books in 2026${d.mostReadMonth ? ` · most in ${d.mostReadMonth}` : ''}` : weekTotal === 0 ? 'No reading logged this week yet' : `${weekTotal} minutes this week · best day ${bestDayName} (${bestDayMinutes} min)`}
         </Text>
       </Glass>
       <Glass c={c} style={{ marginTop: 14 }}>
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Reading Source</Text>
         <View style={{ flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', marginTop: 12 }}>
-          <View style={{ width: '58%', backgroundColor: COLORS.terra }} />
-          <View style={{ width: '42%', backgroundColor: COLORS.brown }} />
+          <View style={{ width: `${d.sourceSplit.ebookPct}%`, backgroundColor: COLORS.terra }} />
+          <View style={{ width: `${d.sourceSplit.paperbackPct}%`, backgroundColor: COLORS.brown }} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-          <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra }}>Free Ebook · 58%</Text>
-          <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.brown }}>Paperback · 42%</Text>
+          <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra }}>Free Ebook · {d.sourceSplit.ebookPct}%</Text>
+          <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.brown }}>Paperback · {d.sourceSplit.paperbackPct}%</Text>
         </View>
-        <Sub c={c} style={{ marginTop: 6 }}>Free Ebook · {PROFILE.sourceSplit.ebookBooks} books · {PROFILE.sourceSplit.ebookHours} hours</Sub>
-        <Sub c={c}>Paperback · {PROFILE.sourceSplit.paperbackBooks} books · {PROFILE.sourceSplit.paperbackHours} hours</Sub>
+        <Sub c={c} style={{ marginTop: 6 }}>Free Ebook · {d.sourceSplit.ebookBooks} books · {d.sourceSplit.ebookHours} hours</Sub>
+        <Sub c={c}>Paperback · {d.sourceSplit.paperbackBooks} books · {d.sourceSplit.paperbackHours} hours</Sub>
       </Glass>
       <Glass c={c} style={{ marginTop: 14 }}>
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Genre Breakdown</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
-          <Donut segments={genreCounts} size={150} thickness={22} centerTop="24" centerBottom="books" centerColor={c.text} centerMuted={c.muted} />
+        {stats.booksRead === 0 ? (
+          <Sub c={c} style={{ marginTop: 8 }}>No finished books yet — the breakdown appears once you finish a book.</Sub>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+            <Donut segments={genreCounts} size={150} thickness={22} centerTop={String(stats.booksRead)} centerBottom="books" centerColor={c.text} centerMuted={c.muted} />
           <View style={{ flex: 1, marginLeft: 16 }}>
             {genreCounts.map((g) => (
               <View key={g.name} style={{ marginBottom: 10 }}>
@@ -499,10 +556,11 @@ export function StatsScreen() {
             ))}
           </View>
         </View>
+        )}
       </Glass>
       <Glass c={c} style={{ marginTop: 14 }}>
-        <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Streak heatmap — 18 days</Text>
-        <Sub c={c} style={{ marginTop: 4 }}>Last 4 weeks · the filled days are your current 18-day streak.</Sub>
+        <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Streak heatmap — {stats.streakDays} days</Text>
+        <Sub c={c} style={{ marginTop: 4 }}>Last 4 weeks · the filled days are your current {stats.streakDays}-day streak.</Sub>
         <View style={{ marginTop: 10 }}>
           {[0, 1, 2, 3].map((week) => (
             <View key={week} style={{ flexDirection: 'row', marginBottom: 6 }}>
@@ -535,7 +593,7 @@ export function StatsScreen() {
       <Glass c={c} style={{ marginTop: 14 }}>
         <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>This week · minutes per day</Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 80, marginTop: 10 }}>
-          {WEEK_MINUTES.map((m, i) => <View key={i} style={{ flex: 1, alignItems: 'center' }}><View style={{ width: 16, height: (m / 65) * 55, backgroundColor: COLORS.terra, borderRadius: 4 }} /><Text style={{ fontSize: 9, color: c.muted, marginTop: 3 }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</Text></View>)}
+          {d.weekMinutes.map((day, i) => <View key={i} style={{ flex: 1, alignItems: 'center' }}><View style={{ width: 16, height: (day.n / Math.max(...d.weekMinutes.map((x) => x.n), 1)) * 55, backgroundColor: COLORS.terra, borderRadius: 4 }} /><Text style={{ fontSize: 9, color: c.muted, marginTop: 3 }}>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</Text></View>)}
         </View>
       </Glass>
     </Screen>
@@ -546,6 +604,14 @@ export function ProfileScreen({ navigation }) {
   const { state, setTheme, setProfile, setWrap } = useStore()
   const { c, theme } = useTheme()
   const prof = state.profile || PROFILE
+  // Displayed stats (baseline + logged activity); see statsOf in store.js.
+  const disp = statsOf(state)
+  // Year summary derived from the real books/sessions (src/derived.js):
+  // top book/author, favourite genre, most-read month, source split.
+  // Empty strings when there is no real data yet - nothing is invented.
+  const d = yearSummary(state)
+  const quote = prof.quote || PROFILE.quote
+  const maxMonth = d.monthlyBooks.reduce((a, m) => (m.n > a.n ? m : a), { m: '', n: 0 })
   const wrap = state.wrap || { topBook: true, months: true, quote: true, source: true }
   const initials = (prof.name || 'A').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
   const [savedMsg, setSavedMsg] = useState('')
@@ -568,18 +634,18 @@ export function ProfileScreen({ navigation }) {
       'ShelfStory — My 2026 in Books',
       `${prof.name} · ${prof.bio}`,
       '',
-      `Books read: ${PROFILE.goalRead} of ${PROFILE.goalTotal}`,
-      `Pages read: ${PROFILE.pagesReadTotal.toLocaleString('en-US')}`,
-      `Hours read: ${PROFILE.hoursRead} · Streak: ${PROFILE.streakDays} days`,
+      `Books read: ${disp.booksRead} of ${d.goalTotal}`,
+      `Pages read: ${disp.pages.toLocaleString('en-US')}`,
+      `Hours read: ${disp.hours} · Streak: ${disp.streakDays} days`,
     ]
-    if (wrap.topBook) {
-      lines.push(`Top book: ${PROFILE.topBook}`)
-      lines.push(`Top author: ${PROFILE.topAuthor}`)
+    if (wrap.topBook && d.topBook) {
+      lines.push(`Top book: ${d.topBook}`)
+      lines.push(`Top author: ${d.topAuthor}`)
     }
-    if (wrap.months) lines.push(`Most read month: ${PROFILE.mostReadMonth}`)
-    if (wrap.source) lines.push(`Free Ebook: ${PROFILE.sourceSplit.ebookBooks} books, ${PROFILE.sourceSplit.ebookHours}h · Paperback: ${PROFILE.sourceSplit.paperbackBooks} books, ${PROFILE.sourceSplit.paperbackHours}h`)
-    lines.push(`Favourite genre: ${PROFILE.favoriteGenre}`)
-    if (wrap.quote) lines.push(`"${PROFILE.quote}"`)
+    if (wrap.months && d.mostReadMonth) lines.push(`Most read month: ${d.mostReadMonth}`)
+    if (wrap.source) lines.push(`Free Ebook: ${d.sourceSplit.ebookBooks} books, ${d.sourceSplit.ebookHours}h · Paperback: ${d.sourceSplit.paperbackBooks} books, ${d.sourceSplit.paperbackHours}h`)
+    if (d.favoriteGenre) lines.push(`Favourite genre: ${d.favoriteGenre}`)
+    if (wrap.quote) lines.push(`"${quote}"`)
     return lines.join('\n')
   }
 
@@ -614,7 +680,7 @@ export function ProfileScreen({ navigation }) {
     x.fillStyle = '#8B5E34'
     x.font = '28px Georgia, serif'
     x.fillText(`ShelfStory · ${prof.name}`, 48, 160)
-    const stats = [[String(PROFILE.goalRead), 'books read'], [String(PROFILE.hoursRead), 'hours'], [String(PROFILE.streakDays), 'day streak'], [PROFILE.pagesReadTotal.toLocaleString('en-US'), 'pages']]
+    const stats = [[String(disp.booksRead), 'books read'], [String(disp.hours), 'hours'], [String(disp.streakDays), 'day streak'], [disp.pages.toLocaleString('en-US'), 'pages']]
     stats.forEach((s, i) => {
       const bx = 48 + (i % 2) * 348
       const by = 208 + Math.floor(i / 2) * 140
@@ -632,18 +698,18 @@ export function ProfileScreen({ navigation }) {
     })
     x.fillStyle = '#191410'
     x.font = '700 30px Georgia, serif'
-    if (wrap.topBook) {
-      x.fillText(`Top book: ${PROFILE.topBook}`, 48, 580)
-      x.fillText(`Top author: ${PROFILE.topAuthor}`, 48, 626)
+    if (wrap.topBook && d.topBook) {
+      x.fillText(`Top book: ${d.topBook}`, 48, 580)
+      x.fillText(`Top author: ${d.topAuthor}`, 48, 626)
     }
-    if (wrap.months) x.fillText(`Most read month: ${PROFILE.mostReadMonth}`, 48, 672)
-    x.fillText(`Favourite genre: ${PROFILE.favoriteGenre}`, 48, 718)
+    if (wrap.months && d.mostReadMonth) x.fillText(`Most read month: ${d.mostReadMonth}`, 48, 672)
+    if (d.favoriteGenre) x.fillText(`Favourite genre: ${d.favoriteGenre}`, 48, 718)
     if (wrap.months) {
       x.fillStyle = '#8B5E34'
       x.font = '26px Georgia, serif'
       x.fillText('Books per month', 48, 800)
-      const maxM = Math.max(...MONTHLY_BOOKS.map((m) => m.n))
-      MONTHLY_BOOKS.forEach((m, i) => {
+      const maxM = Math.max(...d.monthlyBooks.map((m) => m.n), 1)
+      d.monthlyBooks.forEach((m, i) => {
         const bx = 48 + i * 58
         const bh = (m.n / maxM) * 150
         x.fillStyle = '#D96C4F'
@@ -656,8 +722,16 @@ export function ProfileScreen({ navigation }) {
     if (wrap.quote) {
       x.fillStyle = '#191410'
       x.font = 'italic 28px Georgia, serif'
-      x.fillText('"The best books are the ones that find you', 48, 1064)
-      x.fillText('at the right time"', 48, 1104)
+      // Wrap the profile quote across two lines instead of drawing a
+      // hardcoded sentence.
+      const words = (`"${quote}"`).split(' ')
+      const lines = ['']
+      for (const w of words) {
+        if ((lines[lines.length - 1] + ' ' + w).trim().length > 38 && lines.length < 2) lines.push(w)
+        else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + w).trim()
+      }
+      x.fillText(lines[0] || '', 48, 1064)
+      if (lines[1]) x.fillText(lines[1], 48, 1104)
     }
     x.fillStyle = '#8B5E34'
     x.font = '22px Georgia, serif'
@@ -731,32 +805,32 @@ export function ProfileScreen({ navigation }) {
         )}
         {profileMsg ? <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: COLORS.terra, marginTop: 8 }}>{profileMsg}</Text> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
-          {[[PROFILE.booksRead, 'books read'], [PROFILE.hoursRead, 'hours'], [PROFILE.streakDays, 'day streak'], [PROFILE.favoriteGenre, 'favorite genre']].map(([n, l]) => (
+          {[[disp.booksRead, 'books read'], [disp.hours, 'hours'], [disp.streakDays, 'day streak'], [d.favoriteGenre || '—', 'favorite genre']].map(([n, l]) => (
             <View key={l} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 2 }}><Text style={{ fontFamily: 'Playfair', fontSize: 18, color: c.text, fontWeight: '700', textAlign: 'center' }}>{n}</Text><Text style={{ fontFamily: 'Inter', fontSize: 11, color: c.muted, textAlign: 'center' }}>{l}</Text></View>
           ))}
         </View>
-        <Text style={{ fontFamily: 'Inter', color: c.text, marginTop: 12 }}>Annual Goal: {PROFILE.goalRead} of {PROFILE.goalTotal} books</Text>
-        <Bar c={c} value={80} style={{ marginTop: 6 }} />
+        <Text style={{ fontFamily: 'Inter', color: c.text, marginTop: 12 }}>Annual Goal: {disp.booksRead} of {d.goalTotal} books</Text>
+        <Bar c={c} value={Math.round((disp.booksRead / d.goalTotal) * 100)} style={{ marginTop: 6 }} />
         <Sub c={c} style={{ marginTop: 6 }}>Reading since Jan 2023 · Private to you. No posting, no sharing.</Sub>
       </Glass>
 
       <Glass c={c} style={{ marginTop: 14 }}>
         <H c={c} style={{ fontSize: 22 }}>Your 2026 in Books</H>
-        {wrap.topBook && <Sub c={c}>Top Book: {PROFILE.topBook} · Top Author: {PROFILE.topAuthor}</Sub>}
-        <Sub c={c}>Total Pages {PROFILE.pagesReadTotal.toLocaleString()}{wrap.months ? ` · Most Read Month ${PROFILE.mostReadMonth}` : ''}</Sub>
-        {wrap.quote && <Text style={{ fontFamily: 'Playfair', fontStyle: 'italic', fontSize: 16, color: c.text, marginTop: 10 }}>"{PROFILE.quote}"</Text>}
+        {wrap.topBook && d.topBook ? <Sub c={c}>Top Book: {d.topBook} · Top Author: {d.topAuthor}</Sub> : null}
+        <Sub c={c}>Total Pages {disp.pages.toLocaleString()}{wrap.months && d.mostReadMonth ? ` · Most Read Month ${d.mostReadMonth}` : ''}</Sub>
+        {wrap.quote && <Text style={{ fontFamily: 'Playfair', fontStyle: 'italic', fontSize: 16, color: c.text, marginTop: 10 }}>"{quote}"</Text>}
         {wrap.source && (
           <>
             <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text, marginTop: 12 }}>Reading Source</Text>
-            <Sub c={c}>Free Ebook {PROFILE.sourceSplit.ebookBooks} books · Paperback {PROFILE.sourceSplit.paperbackBooks} books</Sub>
+            <Sub c={c}>Free Ebook {d.sourceSplit.ebookBooks} books · Paperback {d.sourceSplit.paperbackBooks} books</Sub>
           </>
         )}
         {wrap.months && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
-            {MONTHLY_BOOKS.map((m) => (
-              <View key={m.m} style={{ width: 52, padding: 6, margin: 3, borderRadius: 8, backgroundColor: m.m === 'Sep' ? COLORS.terra : c.chip, alignItems: 'center' }}>
-                <Text style={{ fontFamily: 'Inter', fontSize: 11, color: m.m === 'Sep' ? '#fff' : c.text }}>{m.m}</Text>
-                <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: m.m === 'Sep' ? '#fff' : c.text }}>{m.n}</Text>
+            {d.monthlyBooks.map((m) => (
+              <View key={m.m} style={{ width: 52, padding: 6, margin: 3, borderRadius: 8, backgroundColor: m.m === maxMonth.m && m.n > 0 ? COLORS.terra : c.chip, alignItems: 'center' }}>
+                <Text style={{ fontFamily: 'Inter', fontSize: 11, color: m.m === maxMonth.m && m.n > 0 ? '#fff' : c.text }}>{m.m}</Text>
+                <Text style={{ fontFamily: 'Inter', fontSize: 13, fontWeight: '700', color: m.m === maxMonth.m && m.n > 0 ? '#fff' : c.text }}>{m.n}</Text>
               </View>
             ))}
           </View>

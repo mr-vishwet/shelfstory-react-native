@@ -31,6 +31,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
@@ -39,3 +40,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# NEVER commit the personal secrets file (real values) if it is ever
+# copied into this repo. The git-safe copy is src/secrets.enc.json.
+ShelfStory-Secrets.json
