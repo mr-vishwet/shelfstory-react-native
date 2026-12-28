@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { View, Text, TextInput, ScrollView, TouchableOpacity, Image, Platform, AppState } from 'react-native'
+import { View, Text, TextInput, ScrollView, TouchableOpacity, Image, Platform, AppState, Linking } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as ImagePicker from 'expo-image-picker'
 import * as FileSystem from 'expo-file-system'
 import { useStore, pct, uid, completionFor } from './store'
@@ -10,7 +11,7 @@ import { fetchWebBooks } from './search'
 // from the export of fetchWebBooks and the web-search flag gate.
 import { yearSummary } from './derived'
 import { flagOn } from './flags'
-import { resolveReader, googleBooksViewerHtml } from './reader'
+import { resolveSources, googleBooksViewerHtml } from './reader'
 import { WebView } from 'react-native-webview'
 import { Glass, H, Sub, Btn, Chip, Bar, Cover, SourceBadge, ProgressRing } from './components'
 import { Screen, useTheme } from './screens'
@@ -544,13 +545,24 @@ export function ReadingScreen({ route, navigation }) {
 // sample reader (12 pages of invented prose) is gone: it was not the
 // book's text, and its "Next Page" button added pages and marked books
 // read without any real reading.
+// Online reader (V1): NO downloads, NO saved files. The reader opens
+// the book's own ONLINE copy inside the app (WebView) - one tab per
+// trusted free library that has the book (see src/reader.js: verified
+// archive.org full text, Project Gutenberg, Google Books viewer,
+// Open Library page - legal sources only). Tapping a tab swaps the
+// WebView to that source; the last-used tab is remembered per book.
+// An EPUB copy cannot render in a WebView, so it opens in the browser
+// instead - the UI says so honestly, never an empty frame. Only the
+// READING PROGRESS is saved to Supabase: pages_read on the book and the
+// reading sessions. The old sample reader (12 pages of invented prose)
+// is gone: it was not the book's text, and its "Next Page" button added
+// pages and marked books read without any real reading.
 export function ReaderScreen({ route, navigation }) {
   const { state, updateBook, logSession } = useStore()
   const { c } = useTheme()
   const book = state.books.find((b) => b.id === route.params.id)
-  const [reader, setReader] = useState(null)
-  const [resolving, setResolving] = useState(true)
-  const [resolveError, setResolveError] = useState('')
+  const [sources, setSources] = useState(null) // null = still resolving
+  const [activeId, setActiveId] = useState(null)
   const [webError, setWebError] = useState('')
   const [seconds, setSeconds] = useState(0)
   const [running, setRunning] = useState(false)
@@ -577,27 +589,40 @@ export function ReaderScreen({ route, navigation }) {
     return () => sub.remove()
   }, [])
   const bookId = book?.id
+  const lastSourceKey = bookId ? `shelfstory-reader-source-${bookId}` : null
   useEffect(() => {
     if (!book) return
     let cancelled = false
-    setResolving(true); setResolveError(''); setReader(null)
-    resolveReader(book).then((r) => {
+    setSources(null); setActiveId(null)
+    resolveSources(book).then(async (list) => {
       if (cancelled) return
-      setResolving(false)
-      if (r) {
-        setReader(r)
-        // Cache the resolved identifiers on the book so the lookup runs
-        // once per book (externalIds syncs to Supabase via updateBook).
-        if (r.externalIds && JSON.stringify(r.externalIds) !== JSON.stringify(book.externalIds || {})) {
-          updateBook(bookId, { externalIds: r.externalIds })
+      setSources(list)
+      if (list.length > 0) {
+        // Merge all the resolved ids and save them on the book once so
+        // the lookup runs once per book (externalIds syncs to Supabase
+        // via updateBook).
+        const merged = list.reduce((acc, src) => ({ ...acc, ...(src.externalIds || {}) }), { ...(book.externalIds || {}) })
+        if (JSON.stringify(merged) !== JSON.stringify(book.externalIds || {})) {
+          updateBook(bookId, { externalIds: merged })
         }
-      } else {
-        setResolveError('No free online reader was found for this book. You can still log reading progress by hand from the Currently Reading screen.')
+        // Prefer the tab the user used last for this book.
+        let preferred = null
+        try { preferred = await AsyncStorage.getItem(lastSourceKey) } catch { /* storage unavailable */ }
+        if (cancelled) return
+        setActiveId(list.some((src) => src.id === preferred) ? preferred : list[0].id)
       }
+    }).catch(() => {
+      if (cancelled) return
+      setSources([])
     })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId])
+  const pickSource = (id) => {
+    setActiveId(id)
+    setWebError('')
+    if (lastSourceKey) AsyncStorage.setItem(lastSourceKey, id).catch(() => {})
+  }
   if (!book) return <Screen><Glass c={c}><Sub c={c}>Book not found.</Sub></Glass></Screen>
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
   const ss = String(seconds % 60).padStart(2, '0')
@@ -620,40 +645,57 @@ export function ReaderScreen({ route, navigation }) {
     if (!quiet) setSavedMsg(`✓ Progress saved — ${p} pages, ${m} minutes.`)
   }
   const close = () => { saveProgress(true); navigation.goBack() }
+  const active = (sources || []).find((src) => src.id === activeId) || null
+  const resolving = sources === null
   return (
     <Screen>
       <BackLink c={c} label="← Close reader" onPress={close} />
       <Glass c={c} style={{ marginTop: 12 }}>
         <H c={c} style={{ fontSize: 22 }}>{book.title}</H>
-        <Sub c={c}>Online reader · {reader ? reader.label : 'finding the book’s online copy…'} · timer {mm}:{ss}</Sub>
+        <Sub c={c}>Online reader · {active ? active.label : 'finding the book’s free copies…'} · timer {mm}:{ss}</Sub>
       </Glass>
       {resolving && (
         <Glass c={c} style={{ marginTop: 14 }}>
-          <Sub c={c}>Looking up the book’s free online copy…</Sub>
+          <Sub c={c}>Looking up the book’s free copies on the trusted free libraries…</Sub>
         </Glass>
       )}
-      {resolveError ? (
+      {!resolving && sources.length === 0 && (
         <Glass c={c} style={{ marginTop: 14 }}>
-          <Text style={{ fontFamily: 'Inter', fontSize: 14, color: c.text, lineHeight: 20 }}>{resolveError}</Text>
+          <Text style={{ fontFamily: 'Inter', fontSize: 14, color: c.text, lineHeight: 20 }}>We couldn’t find a free version of this book on the trusted free libraries.</Text>
+          <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, lineHeight: 19, marginTop: 6 }}>ShelfStory does not download books. You can still read it elsewhere and log your place by hand.</Text>
           <Btn label="Log Progress by Hand" onPress={() => navigation.navigate('Reading', { id: book.id })} style={{ marginTop: 10 }} />
         </Glass>
-      ) : null}
-      {reader && (
+      )}
+      {!resolving && sources.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14 }} contentContainerStyle={{ alignItems: 'center' }}>
+          {sources.map((src) => (
+            <Chip key={src.id} c={c} label={src.tabLabel} active={src.id === activeId} onPress={() => pickSource(src.id)} />
+          ))}
+        </ScrollView>
+      )}
+      {active && !(active.id === 'gutenberg' && active.format === 'epub') && (
         <View style={{ marginTop: 14, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: c.border }}>
-          {reader.kind === 'google-books' ? (
-            <WebView source={{ html: googleBooksViewerHtml(reader.identifier) }} style={{ height: 460 }} onError={() => setWebError('The Google Books viewer could not be loaded — check your connection.')} />
+          {active.id === 'google-books' ? (
+            <WebView source={{ html: googleBooksViewerHtml(active.identifier) }} style={{ height: 460 }} onError={() => setWebError('The Google Books viewer could not be loaded — check your connection.')} />
           ) : (
-            <WebView source={{ uri: reader.url }} style={{ height: 460 }} onError={() => setWebError('The online reader could not be loaded — check your connection.')} />
+            <WebView source={{ uri: active.url }} style={{ height: 460 }} onError={() => setWebError('The online reader could not be loaded — check your connection.')} />
           )}
         </View>
       )}
-      {reader?.previewOnly ? (
+      {active && active.id === 'gutenberg' && active.format === 'epub' && (
+        <Glass c={c} style={{ marginTop: 14 }}>
+          <Text style={{ fontFamily: 'Inter', fontSize: 14, fontWeight: '700', color: c.text, lineHeight: 20 }}>This copy is an EPUB file.</Text>
+          <Text style={{ fontFamily: 'Inter', fontSize: 13, color: c.muted, lineHeight: 19, marginTop: 6 }}>EPUBs can’t be read inside the app, so this one opens in your browser. No file is downloaded or saved by ShelfStory.</Text>
+          <Btn label="Open the EPUB in Your Browser" onPress={() => Linking.openURL(active.url)} style={{ marginTop: 10 }} />
+        </Glass>
+      )}
+      {active?.id === 'google-books' && active.previewOnly ? (
         <Text style={{ fontFamily: 'Inter', fontSize: 13, color: COLORS.terra, fontWeight: '700', marginTop: 10 }}>
           This is a Google Books preview, not the full book — only part of it is readable online.
         </Text>
       ) : null}
       {webError ? <Text style={{ fontFamily: 'Inter', fontSize: 13, color: '#c0392b', marginTop: 10 }}>{webError}</Text> : null}
-      {reader && (
+      {active && (
         <Glass c={c} style={{ marginTop: 14 }}>
           <Text style={{ fontFamily: 'Inter', fontWeight: '700', color: c.text }}>Reading progress: {book.pagesRead} of {book.pages} pages ({pct(book)}%)</Text>
           <View style={{ marginTop: 10 }}>
