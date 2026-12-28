@@ -373,7 +373,7 @@ export function DetailScreen({ route, navigation }) {
   // reading is still needed.
   const markStatus = (s) => {
     if (s === 'read') {
-      const check = completionFor(state, book)
+      const check = completionFor(book, state)
       if (check.complete) { updateBook(book.id, { status: 'read', pagesRead: book.pages }); setStatusMsg('') }
       else setStatusMsg(`Not finished yet — ${check.reason}`)
     } else {

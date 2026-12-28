@@ -210,7 +210,7 @@ export function LibraryScreen({ navigation }) {
   // logSession: pages done but genuine reading time short means the
   // book is NOT finished yet, and the screen says so.
   const markRead = (b) => {
-    const check = completionFor(state, b)
+    const check = completionFor(b, state)
     if (check.complete) {
       updateBook(b.id, { status: 'read', pagesRead: b.pages })
       setReadMsg('')
